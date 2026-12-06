@@ -168,7 +168,7 @@ One limit is deliberate. The gate grants a retry when any watched database was w
 
 ### What the exchange log established about the "CI-only" failures
 
-Setting `HTTP_LOG_FILE` writes one compact record per HTTP exchange — method, url, status, duration, attempt — and `npm run diagnose:exchanges` summarises it. The live job in CI and the nightly Local Target run both write the log, and upload it as an artifact when the suite fails.
+Setting `HTTP_LOG_FILE` writes one compact record per HTTP exchange — method, url, status, duration, attempt — and `npm run diagnose:exchanges` summarises it. The summary groups the exchanges by host, by service and by route, because on the hosted target all six services answer from one host, so the host alone cannot say which of them was slow or answered 5xx. The live job in CI and the nightly Local Target run both write the log, and upload it as an artifact when the suite fails.
 
 A local baseline over a full suite (549 exchanges) gave the reference profile:
 

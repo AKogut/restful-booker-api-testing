@@ -199,6 +199,90 @@ describe('buildReport', () => {
     expect(report.byHost['rbp.test']).toEqual({ count: 2, p95: 120 })
   })
 
+  it('groups the hosted and the local address of a service together', () => {
+    const report = buildReport([
+      exchange({ url: 'https://rbp.test/api/room/12' }),
+      exchange({ url: 'http://localhost:3001/room/12' }),
+    ])
+
+    expect(report.byService).toEqual({ room: { count: 2, p95: 100, errors: 0 } })
+    expect(report.byRoute).toEqual({ 'GET room/:id': { count: 2, p95: 100, errors: 0 } })
+  })
+
+  it('counts an unknown first segment and a malformed url under other', () => {
+    const report = buildReport([
+      exchange({ url: 'http://127.0.0.1:5000/forbidden' }),
+      exchange({ url: 'not a url' }),
+    ])
+
+    expect(report.byService).toEqual({ other: { count: 2, p95: 100, errors: 0 } })
+    expect(Object.keys(report.byRoute).sort()).toEqual(['GET forbidden', 'GET other'])
+  })
+
+  it('counts a url with no service in its path under other', () => {
+    const report = buildReport([
+      exchange({ url: 'https://rbp.test/' }),
+      exchange({ url: 'https://rbp.test/api' }),
+    ])
+
+    expect(report.byService.other?.count).toBe(2)
+    expect(report.byRoute['GET /']?.count).toBe(2)
+  })
+
+  it('folds ids, query strings and trailing slashes into one route', () => {
+    const report = buildReport([
+      exchange({ url: 'https://rbp.test/api/room/1' }),
+      exchange({ url: 'https://rbp.test/api/room/2' }),
+      exchange({ url: 'https://rbp.test/api/room/3?checkin=2026-01-01' }),
+      exchange({ url: 'http://localhost:3001/room/4/' }),
+      exchange({ url: 'https://rbp.test/api/message/7/read', method: 'PUT' }),
+      exchange({ url: 'https://rbp.test/api/report/room/7' }),
+    ])
+
+    expect(Object.keys(report.byRoute).sort()).toEqual([
+      'GET report/room/:id',
+      'GET room/:id',
+      'PUT message/:id/read',
+    ])
+    expect(report.byRoute['GET room/:id']?.count).toBe(4)
+  })
+
+  it('keeps a named segment and separates routes by method', () => {
+    const report = buildReport([
+      exchange({ url: 'https://rbp.test/api/booking/summary?roomid=1' }),
+      exchange(),
+      exchange({ method: 'POST' }),
+    ])
+
+    expect(Object.keys(report.byRoute).sort()).toEqual([
+      'GET booking/summary',
+      'GET room',
+      'POST room',
+    ])
+  })
+
+  it('counts a 5xx and an exchange with no status as errors, but not a refusal', () => {
+    const report = buildReport([
+      exchange({ status: 500 }),
+      exchange({ status: 403 }),
+      exchange(),
+      failedExchange('Request timed out'),
+    ])
+
+    expect(report.byService.room).toEqual({ count: 4, p95: 100, errors: 2 })
+  })
+
+  it('takes the p95 of a service from its own durations only', () => {
+    const report = buildReport([
+      exchange({ durationMs: 900 }),
+      exchange({ url: 'https://rbp.test/api/booking/1', durationMs: 20 }),
+      exchange({ url: 'https://rbp.test/api/booking/2', durationMs: 40 }),
+    ])
+
+    expect(report.byService.room?.p95).toBe(900)
+    expect(report.byService.booking?.p95).toBe(40)
+  })
+
   it('reports auth exchanges separately', () => {
     const report = buildReport([
       exchange({ url: 'https://rbp.test/api/auth/login', method: 'POST' }),
@@ -238,5 +322,41 @@ describe('formatReport', () => {
     expect(output).toContain('Auth exchanges: 1')
     expect(output).toContain('Transport failures: 1')
     expect(output).toContain('Request timed out')
+  })
+
+  it('lists the services by name after the hosts', () => {
+    const report = buildReport([
+      exchange(),
+      exchange({ url: 'https://rbp.test/api/booking/1', status: 500 }),
+    ])
+    const lines = formatReport(report).split('\n')
+    const start = lines.indexOf('By service (count, p95 ms, errors):')
+
+    expect(lines.indexOf('By host (count, p95 ms):')).toBeLessThan(start)
+    expect(lines[start + 1]).toMatch(/^ {2}booking +1 +100 {2}1$/)
+    expect(lines[start + 2]).toMatch(/^ {2}room +1 +100 {2}0$/)
+    expect(lines[start + 3]).toBe('')
+  })
+
+  it('lists at most ten routes, the highest p95 first', () => {
+    const exchanges = Array.from({ length: 12 }, (_, index) =>
+      exchange({ url: `https://rbp.test/api/room/kind${index}`, durationMs: 100 + index }),
+    )
+    const lines = formatReport(buildReport(exchanges)).split('\n')
+    const start = lines.indexOf('Slowest routes by p95 (count, p95 ms, errors):')
+
+    expect(start).toBeGreaterThan(-1)
+    expect(lines[start + 1]).toContain('GET room/kind11 ')
+    expect(lines[start + 10]).toContain('GET room/kind2 ')
+    expect(lines[start + 11]).toBe('')
+  })
+
+  it('breaks a tie between routes by name', () => {
+    const report = buildReport([exchange({ method: 'POST' }), exchange()])
+    const lines = formatReport(report).split('\n')
+    const start = lines.indexOf('Slowest routes by p95 (count, p95 ms, errors):')
+
+    expect(lines[start + 1]).toContain('GET room ')
+    expect(lines[start + 2]).toContain('POST room ')
   })
 })
