@@ -124,7 +124,7 @@ docs/          Architecture, test strategy, bug reports
 - **Contract** — every response validated against its schema; cross-service consistency
 - **Consumer contracts** — Pact contracts for auth, room, booking, message, branding and report, verified against the running providers
 - **Negative & data-driven** — authorization, boundary, malformed, table-driven, and property-based (incl. double-booking)
-- **Security** — BFLA/IDOR authorization matrix, token tampering, header hygiene, secret non-leakage (OWASP API-oriented)
+- **Security** — BFLA/IDOR authorization matrix, token tampering, injection and mass assignment on rooms and the contact form, header hygiene, secret non-leakage (OWASP API-oriented)
 - **Performance** — k6 smoke load on the booking flow with enforced p95-latency and error-rate budgets ([perf/](perf/README.md))
 - **Mutation testing** — Stryker mutates the HTTP client and support layers weekly and fails below a 75% mutation score, so the unit suite has to catch the changes it claims to cover ([details](docs/test-strategy.md#mutation-testing))
 
@@ -248,7 +248,7 @@ npm run test:local     # run every live suite against the container stack
 npm run docker:down    # stop and remove volumes
 ```
 
-The `local` target runs **nightly in CI**, and on pull requests and for the published report only while the hosted platform is down: 20 of the 159 tests skip against it, so a green run there is not evidence about the deployed platform. Its job is to catch the two targets drifting further apart — see [test-strategy.md](docs/test-strategy.md#the-local-target-runs-nightly-not-on-pull-requests).
+The `local` target runs **nightly in CI**, and on pull requests and for the published report only while the hosted platform is down: 20 of the 169 tests skip against it, so a green run there is not evidence about the deployed platform. Its job is to catch the two targets drifting further apart — see [test-strategy.md](docs/test-strategy.md#the-local-target-runs-nightly-not-on-pull-requests).
 
 The target is selected by `ENV_FILE`; each env file sets `TEST_MODE`, which drives the expectation profile.
 
