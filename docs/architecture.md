@@ -78,7 +78,7 @@ Key properties:
 Zod schemas in `src/schemas/` are the single source of truth for response shapes. They are:
 
 1. asserted at runtime by the `@contract` suite via `assertValid()`,
-2. exported to language-agnostic JSON Schema under `schemas/` with `npm run schema:export`.
+2. exported to language-agnostic JSON Schema under `schemas/` with `npm run schema:export`. The unit suite fails when the export is stale: a committed file that differs from what the schemas render, or one with no schema behind it.
 
 Schemas are built with `z.strictObject()`, so an unexpected field is a failure — that is what makes drift detection meaningful.
 
