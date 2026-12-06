@@ -143,11 +143,7 @@ describe('rbp-booking contract', () => {
         contentType: 'application/json',
         body: {
           bookingid: integer(1),
-          booking: like({
-            ...bookingTemplate,
-            firstname: string(bookingUpdate.firstname),
-            lastname: string(bookingUpdate.lastname),
-          }),
+          booking: { bookingid: integer(1), roomid: integer(1), ...bookingUpdate },
         },
       })
 
@@ -159,9 +155,7 @@ describe('rbp-booking contract', () => {
       )
 
       expect(response.status).toBe(200)
-      expect(assertValid(updatedBookingSchema, response.data).booking.firstname).toBe(
-        bookingUpdate.firstname,
-      )
+      expect(assertValid(updatedBookingSchema, response.data).booking).toMatchObject(bookingUpdate)
     })
   })
 

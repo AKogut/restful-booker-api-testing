@@ -32,7 +32,7 @@ Verify the Restful Booker Platform API — six independent Spring Boot services 
 | `unit`        | none    | Framework internals: config parsing, redaction, request building, error normalization, health mapping, schema assertion | `npm run test:unit`        |
 | `smoke`       | live    | Behavioural happy paths and key negatives per service                                                                   | `npm run test:smoke`       |
 | `contract`    | live    | Response schemas, drift detection, cross-service consistency                                                            | `npm run test:contract`    |
-| `pact`        | none    | Consumer-driven contracts: what the client layer requires of auth, room and booking                                     | `npm run test:pact`        |
+| `pact`        | none    | Consumer-driven contracts: what the client layer requires of auth, room, booking, message, branding and report          | `npm run test:pact`        |
 | `negative`    | live    | Credential rejection, authorization matrix, boundary and malformed input                                                | `npm run test:negative`    |
 | `data-driven` | live    | Room and booking validation matrices driven by external JSON datasets                                                   | `npm run test:data-driven` |
 | `property`    | live    | fast-check properties: payload round-trip, double-booking rejection, summary reflection                                 | `npm run test:property`    |

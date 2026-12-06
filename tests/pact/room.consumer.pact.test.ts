@@ -126,14 +126,14 @@ describe('rbp-room contract', () => {
       .willRespondWith({
         status: 202,
         contentType: 'application/json',
-        body: like({ ...roomTemplate, ...roomUpdate }),
+        body: { roomid: integer(1), ...roomUpdate },
       })
 
     await contract.executeTest(async (server) => {
       const response = await new RoomService(clientFor(server)).update(1, roomUpdate, token)
 
       expect(response.status).toBe(202)
-      expect(assertValid(roomSchema, response.data).roomPrice).toBe(roomUpdate.roomPrice)
+      expect(assertValid(roomSchema, response.data)).toMatchObject(roomUpdate)
     })
   })
 
