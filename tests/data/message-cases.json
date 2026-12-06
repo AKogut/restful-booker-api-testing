@@ -1,0 +1,77 @@
+[
+  {
+    "name": "empty name",
+    "overrides": { "name": "" },
+    "expected": { "status": 400, "errors": ["Name may not be blank"] }
+  },
+  {
+    "name": "malformed email",
+    "overrides": { "email": "not-an-email" },
+    "expected": { "status": 400, "errors": ["must be a well-formed email address"] }
+  },
+  {
+    "name": "empty email",
+    "overrides": { "email": "" },
+    "expected": { "status": 400, "errors": ["Email may not be blank"] }
+  },
+  {
+    "name": "shortest accepted phone",
+    "lengths": { "phone": 11 },
+    "expected": { "status": 201 }
+  },
+  {
+    "name": "phone below minimum length",
+    "lengths": { "phone": 10 },
+    "expected": { "status": 400, "errors": ["Phone must be between 11 and 21 characters."] }
+  },
+  {
+    "name": "longest accepted phone",
+    "lengths": { "phone": 21 },
+    "expected": { "status": 201 }
+  },
+  {
+    "name": "phone above maximum length",
+    "lengths": { "phone": 22 },
+    "expected": { "status": 400, "errors": ["Phone must be between 11 and 21 characters."] }
+  },
+  {
+    "name": "shortest accepted subject",
+    "lengths": { "subject": 5 },
+    "expected": { "status": 201 }
+  },
+  {
+    "name": "longest accepted subject",
+    "lengths": { "subject": 100 },
+    "expected": { "status": 201 }
+  },
+  {
+    "name": "subject below minimum length",
+    "lengths": { "subject": 4 },
+    "expected": { "status": 400, "errors": ["Subject must be between 5 and 100 characters."] }
+  },
+  {
+    "name": "subject above maximum length",
+    "lengths": { "subject": 101 },
+    "expected": { "status": 400, "errors": ["Subject must be between 5 and 100 characters."] }
+  },
+  {
+    "name": "shortest accepted description",
+    "lengths": { "description": 20 },
+    "expected": { "status": 201 }
+  },
+  {
+    "name": "longest accepted description",
+    "lengths": { "description": 2000 },
+    "expected": { "status": 201 }
+  },
+  {
+    "name": "description below minimum length",
+    "lengths": { "description": 19 },
+    "expected": { "status": 400, "errors": ["Message must be between 20 and 2000 characters."] }
+  },
+  {
+    "name": "description above maximum length",
+    "lengths": { "description": 2001 },
+    "expected": { "status": 400, "errors": ["Message must be between 20 and 2000 characters."] }
+  }
+]

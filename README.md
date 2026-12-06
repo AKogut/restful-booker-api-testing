@@ -105,7 +105,7 @@ tests/
   contract/    Schema, drift & cross-service consistency
   pact/        Consumer-driven contracts (hermetic, no platform needed)
   negative/    Auth, authorization, boundary, malformed input
-  data-driven/ JSON-dataset driven room & booking matrices
+  data-driven/ JSON-dataset driven room, booking & message matrices
   property/    fast-check property-based suites
   security/    OWASP-oriented authz, token & injection checks
   data/        External test-case datasets
@@ -141,22 +141,22 @@ npm test
 
 **Running tests**
 
-| Script                     | Purpose                                                   |
-| -------------------------- | --------------------------------------------------------- |
-| `npm test`                 | Everything — unit, pact and every live suite              |
-| `npm run test:unit`        | Hermetic framework tests, no network                      |
-| `npm run test:live`        | All six live suites against the platform                  |
-| `npm run test:local`       | The same suites against the Docker stack, sequentially    |
-| `npm run test:smoke`       | Behavioural happy paths per service                       |
-| `npm run test:contract`    | Schema, drift and cross-service checks                    |
-| `npm run test:negative`    | Credentials, authorization matrix, boundary, malformed    |
-| `npm run test:data-driven` | Room and booking matrices from external JSON datasets     |
-| `npm run test:property`    | fast-check properties, including double-booking           |
-| `npm run test:security`    | OWASP-oriented authorization, token and injection checks  |
-| `npm run test:mutation`    | Stryker mutation testing of the client and support layers |
-| `npm run test:watch`       | Watch mode                                                |
-| `npm run coverage`         | Everything, with thresholds enforced                      |
-| `npm run coverage:local`   | The same against the Docker stack                         |
+| Script                     | Purpose                                                        |
+| -------------------------- | -------------------------------------------------------------- |
+| `npm test`                 | Everything — unit, pact and every live suite                   |
+| `npm run test:unit`        | Hermetic framework tests, no network                           |
+| `npm run test:live`        | All six live suites against the platform                       |
+| `npm run test:local`       | The same suites against the Docker stack, sequentially         |
+| `npm run test:smoke`       | Behavioural happy paths per service                            |
+| `npm run test:contract`    | Schema, drift and cross-service checks                         |
+| `npm run test:negative`    | Credentials, authorization matrix, boundary, malformed         |
+| `npm run test:data-driven` | Room, booking and message matrices from external JSON datasets |
+| `npm run test:property`    | fast-check properties, including double-booking                |
+| `npm run test:security`    | OWASP-oriented authorization, token and injection checks       |
+| `npm run test:mutation`    | Stryker mutation testing of the client and support layers      |
+| `npm run test:watch`       | Watch mode                                                     |
+| `npm run coverage`         | Everything, with thresholds enforced                           |
+| `npm run coverage:local`   | The same against the Docker stack                              |
 
 **Consumer contracts** ([details](docs/contract-testing.md))
 
