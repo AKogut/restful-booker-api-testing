@@ -208,7 +208,7 @@ npm test
 
 ## Contracts
 
-Zod schemas in `src/schemas/` are the single source of truth for every service response. `npm run schema:export` renders them to language-agnostic JSON Schema files under `schemas/`. The `@contract` suite validates live responses against these schemas, detects drift (unexpected fields, malformed dates) via strict parsing, and asserts cross-service consistency (a booking surfaces in the room report).
+Zod schemas in `src/schemas/` are the single source of truth for every service response. `npm run schema:export` renders them to language-agnostic JSON Schema files under `schemas/`, and the unit suite fails when those files no longer match what the schemas render. The `@contract` suite validates live responses against these schemas, detects drift (unexpected fields, malformed dates) via strict parsing, and asserts cross-service consistency (a booking surfaces in the room report).
 
 On top of that, **Pact** contracts state what this framework's client layer requires of `auth`, `room`, `booking`, `message`, `branding` and `report`, and CI replays them against the running services before a merge. Schemas describe a response that arrived; a pact describes a request that must keep working. See [docs/contract-testing.md](docs/contract-testing.md).
 
