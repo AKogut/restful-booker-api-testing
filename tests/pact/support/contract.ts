@@ -12,6 +12,9 @@ export const PROVIDER = {
   auth: 'rbp-auth',
   room: 'rbp-room',
   booking: 'rbp-booking',
+  message: 'rbp-message',
+  branding: 'rbp-branding',
+  report: 'rbp-report',
 } as const
 
 export const PACT_DIR = fileURLToPath(new URL('../../../pacts', import.meta.url))

@@ -3,6 +3,7 @@ import { Verifier } from '@pact-foundation/pact'
 import type { VerifierOptions } from '@pact-foundation/pact'
 import { getConfig } from '@config/app-config'
 import { bookingPayload } from '@factories/booking-factory'
+import { messagePayload } from '@factories/message-factory'
 import { createServices } from '@services/service-factory'
 import { createdBooking } from '@support/bookings'
 import { provisionRoom } from '@support/rooms'
@@ -38,6 +39,20 @@ const stateHandlers: StateHandlers = {
     }
     return { token, roomid: room.roomid, bookingid: booking.bookingid }
   },
+
+  [PROVIDER_STATE.messageExists]: async () => {
+    const token = await adminToken()
+    const payload = messagePayload()
+    const creation = await services.message.create(payload)
+    const listing = await services.message.list(token)
+    const seeded = listing.data.messages.find((entry) => entry.subject === payload.subject)
+    if (seeded === undefined) {
+      throw new Error(
+        `Could not seed a message — the provider answered ${creation.status} and the inbox does not hold it`,
+      )
+    }
+    return { token, messageid: seeded.id }
+  },
 }
 
 const brokerUrl = process.env.PACT_BROKER_URL
@@ -70,6 +85,9 @@ const targets: readonly (readonly [string, string])[] = [
   [PROVIDER.auth, config.services.auth],
   [PROVIDER.room, config.services.room],
   [PROVIDER.booking, config.services.booking],
+  [PROVIDER.message, config.services.message],
+  [PROVIDER.branding, config.services.branding],
+  [PROVIDER.report, config.services.report],
 ]
 
 const failures: string[] = []
