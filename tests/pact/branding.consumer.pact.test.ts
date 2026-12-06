@@ -64,14 +64,14 @@ describe('rbp-branding contract', () => {
       .willRespondWith({
         status: 202,
         contentType: 'application/json',
-        body: like(branding),
+        body: branding,
       })
 
     await contract.executeTest(async (server) => {
       const response = await new BrandingService(clientFor(server)).update(branding, token)
 
       expect(response.status).toBe(202)
-      expect(assertValid(brandingSchema, response.data).logoUrl).toBe(branding.logoUrl)
+      expect(assertValid(brandingSchema, response.data)).toEqual(branding)
     })
   })
 })

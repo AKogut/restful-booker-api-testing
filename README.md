@@ -122,7 +122,7 @@ docs/          Architecture, test strategy, bug reports
 - **Branding / Report** — read/update branding; report consistency vs room + booking
 - **Health** — `/actuator/health` gate across all services
 - **Contract** — every response validated against its schema; cross-service consistency
-- **Consumer contracts** — Pact contracts for auth, room and booking, verified against the running providers
+- **Consumer contracts** — Pact contracts for auth, room, booking, message, branding and report, verified against the running providers
 - **Negative & data-driven** — authorization, boundary, malformed, table-driven, and property-based (incl. double-booking)
 - **Security** — BFLA/IDOR authorization matrix, token tampering, header hygiene, secret non-leakage (OWASP API-oriented)
 - **Performance** — k6 smoke load on the booking flow with enforced p95-latency and error-rate budgets ([perf/](perf/README.md))
@@ -210,7 +210,7 @@ npm test
 
 Zod schemas in `src/schemas/` are the single source of truth for every service response. `npm run schema:export` renders them to language-agnostic JSON Schema files under `schemas/`. The `@contract` suite validates live responses against these schemas, detects drift (unexpected fields, malformed dates) via strict parsing, and asserts cross-service consistency (a booking surfaces in the room report).
 
-On top of that, **Pact** contracts state what this framework's client layer requires of `auth`, `room` and `booking`, and CI replays them against the running services before a merge. Schemas describe a response that arrived; a pact describes a request that must keep working. See [docs/contract-testing.md](docs/contract-testing.md).
+On top of that, **Pact** contracts state what this framework's client layer requires of `auth`, `room`, `booking`, `message`, `branding` and `report`, and CI replays them against the running services before a merge. Schemas describe a response that arrived; a pact describes a request that must keep working. See [docs/contract-testing.md](docs/contract-testing.md).
 
 ## Resilience
 

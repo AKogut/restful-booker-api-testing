@@ -82,7 +82,7 @@ Zod schemas in `src/schemas/` are the single source of truth for response shapes
 
 Schemas are built with `z.strictObject()`, so an unexpected field is a failure — that is what makes drift detection meaningful.
 
-A third layer sits above them: **consumer-driven contracts**. The `pact` suite drives the real service classes against a Pact mock server and publishes what this framework requires of `auth`, `room` and `booking`; `npm run pact:verify` replays those contracts against the running providers. Schemas validate a response that arrived, contracts assert that a request keeps working — and the pact examples are themselves validated by the schemas, so the two layers cannot drift apart. See [contract-testing.md](contract-testing.md).
+A third layer sits above them: **consumer-driven contracts**. The `pact` suite drives the real service classes against a Pact mock server and publishes what this framework requires of `auth`, `room`, `booking`, `message`, `branding` and `report`; `npm run pact:verify` replays those contracts against the running providers. Schemas validate a response that arrived, contracts assert that a request keeps working — and the pact examples are themselves validated by the schemas, so the two layers cannot drift apart. See [contract-testing.md](contract-testing.md).
 
 ## Environment readiness
 
