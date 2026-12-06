@@ -124,7 +124,7 @@ docs/          Architecture, test strategy, bug reports
 - **Contract** — every response validated against its schema; cross-service consistency
 - **Consumer contracts** — Pact contracts for auth, room, booking, message, branding and report, verified against the running providers
 - **Negative & data-driven** — authorization, boundary, malformed, table-driven, and property-based (incl. double-booking)
-- **Security** — BFLA/IDOR authorization matrix, token tampering, header hygiene, secret non-leakage (OWASP API-oriented)
+- **Security** — BFLA/IDOR authorization matrix, token tampering, injection and mass assignment on rooms and the contact form, header hygiene, secret non-leakage (OWASP API-oriented)
 - **Performance** — k6 smoke load on the booking flow with enforced p95-latency and error-rate budgets ([perf/](perf/README.md))
 - **Mutation testing** — Stryker mutates the HTTP client and support layers weekly and fails below a 75% mutation score, so the unit suite has to catch the changes it claims to cover ([details](docs/test-strategy.md#mutation-testing))
 

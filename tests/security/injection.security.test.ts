@@ -6,6 +6,7 @@ import { expectedStatus } from '@profiles/target-profile'
 import { createServicesWithoutRetry } from '@services/service-factory'
 import { CreatedResources } from '@support/created-resources'
 import { guardsDefect } from '../support/defect-guard'
+import { INJECTION_PAYLOADS } from '../support/injection-payloads'
 import { sharedToken } from '../support/session'
 
 const config = getConfig()
@@ -47,8 +48,6 @@ afterAll(async () => {
 })
 
 describe('injection is treated as data @security', () => {
-  const INJECTION_PAYLOADS = ["robert'); DROP TABLE rooms;--", "1' OR '1'='1", '${7*7}', '{{7*7}}']
-
   it.each(INJECTION_PAYLOADS)('stores %s as a literal room name', async (payload) => {
     const marker = nextRoomName()
     const name = `${payload} ${marker}`
