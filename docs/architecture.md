@@ -32,7 +32,7 @@ tests/                     specifications only
   contract/                schema, drift and cross-service consistency
   pact/                    consumer-driven contracts, hermetic against a Pact mock
   negative/                auth, authorization, boundary, malformed
-  data-driven/             JSON-dataset driven room and booking matrices
+  data-driven/             JSON-dataset driven room, booking and message matrices
   property/                fast-check property-based suites
   security/                OWASP-oriented authz, token and injection checks
   data/                    external test-case datasets

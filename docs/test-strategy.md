@@ -34,7 +34,7 @@ Verify the Restful Booker Platform API — six independent Spring Boot services 
 | `contract`    | live    | Response schemas, drift detection, cross-service consistency                                                                                  | `npm run test:contract`    |
 | `pact`        | none    | Consumer-driven contracts: what the client layer requires of auth, room, booking, message, branding and report                                | `npm run test:pact`        |
 | `negative`    | live    | Credential rejection, authorization matrix, boundary and malformed input                                                                      | `npm run test:negative`    |
-| `data-driven` | live    | Room and booking validation matrices driven by external JSON datasets                                                                         | `npm run test:data-driven` |
+| `data-driven` | live    | Room, booking and message validation matrices driven by external JSON datasets                                                                | `npm run test:data-driven` |
 | `property`    | live    | fast-check properties: payload round-trip, double-booking rejection, summary reflection                                                       | `npm run test:property`    |
 | `security`    | live    | OWASP-oriented: BFLA/IDOR authorization, token tampering, injection, mass-assignment, input handling                                          | `npm run test:security`    |
 | `perf`        | docker  | k6 smoke load on the booking flow; p95-latency and error-rate budgets enforced as thresholds                                                  | `npm run perf:smoke`       |
@@ -207,7 +207,7 @@ They ran **different versions of the same API** until November 2026, so expectat
 
 ### The local target runs nightly, not on pull requests
 
-20 of the 144 tests skip against `local` — 16 defect-guard instances (the twelve guards, some fanned out over headers or endpoints) plus 4 capability-gated assertions. Gating merges on a run with a seventh of its assertions switched off would trade a real signal for a fast one.
+20 of the 159 tests skip against `local` — 16 defect-guard instances (the twelve guards, some fanned out over headers or endpoints) plus 4 capability-gated assertions. Gating merges on a run with an eighth of its tests switched off would trade a real signal for a fast one.
 
 It is still worth running on a schedule, because its value is orthogonal to the PR gate: it detects the two targets **drifting further apart**, which is otherwise something we would only notice by accident. The `Local Target` workflow brings the stack up nightly, runs every live suite against it sequentially, and publishes its JUnit results under a separate artifact name so the two targets are never conflated. A failure means either the containers regressed or a new divergence appeared — the latter belongs in [target-differences.md](target-differences.md).
 
