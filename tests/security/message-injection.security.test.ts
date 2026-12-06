@@ -49,7 +49,7 @@ afterAll(async () => {
 
 describe('injection is treated as data @security', () => {
   it.each([...INJECTION_PAYLOADS, MARKUP_PAYLOAD])(
-    'stores %s unchanged in a message, or refuses it',
+    'stores %s unchanged in a message',
     async (payload) => {
       const marker = nextMarker()
       const subject = `${payload} ${marker}`
@@ -57,10 +57,6 @@ describe('injection is treated as data @security', () => {
 
       const { response, created } = await send(marker, messagePayload({ subject, description }))
 
-      if (response.status >= 400) {
-        expectRefused(response.status, created)
-        return
-      }
       expect(response.status).toBe(expectedStatus('resource.created'))
       if (created === undefined) {
         throw new Error(`Message "${subject}" was accepted but is not in the inbox`)
@@ -89,10 +85,7 @@ describe('mass assignment @security', () => {
 
     const { response, created } = await send(marker, payload)
 
-    if (response.status >= 400) {
-      expectRefused(response.status, created)
-      return
-    }
+    expect(response.status).toBe(expectedStatus('resource.created'))
     expect(created).toBeDefined()
     expect(created?.id).not.toBe(88_888)
   })
@@ -103,10 +96,7 @@ describe('mass assignment @security', () => {
 
     const { response, created } = await send(marker, payload)
 
-    if (response.status >= 400) {
-      expectRefused(response.status, created)
-      return
-    }
+    expect(response.status).toBe(expectedStatus('resource.created'))
     expect(created).toBeDefined()
     expect(created?.read).toBe(false)
   })
