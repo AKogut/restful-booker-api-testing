@@ -77,4 +77,23 @@ describe('rbp-auth contract', () => {
       expect(response.status).toBe(200)
     })
   })
+
+  it('ends the session of a live token on logout', async () => {
+    const contract = contractWith(PROVIDER.auth)
+      .given(PROVIDER_STATE.activeSession)
+      .uponReceiving('a logout of a live token')
+      .withRequest({
+        method: 'POST',
+        path: '/logout',
+        contentType: 'application/json',
+        body: { token: fromProviderState('${token}', 'aBcD1234eFgH5678') },
+      })
+      .willRespondWith({ status: 200 })
+
+    await contract.executeTest(async (server) => {
+      const response = await new AuthService(clientFor(server)).logout('aBcD1234eFgH5678')
+
+      expect(response.status).toBe(200)
+    })
+  })
 })

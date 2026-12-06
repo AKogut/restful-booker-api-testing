@@ -2,7 +2,7 @@ import { MatchersV3 } from '@pact-foundation/pact'
 import { describe, expect, it } from 'vitest'
 import { expectedStatus } from '@profiles/target-profile'
 import { assertValid } from '@schemas/assert'
-import { bookingListSchema, bookingSchema } from '@schemas/booking.schema'
+import { bookingListSchema, bookingSchema, updatedBookingSchema } from '@schemas/booking.schema'
 import { BookingService } from '@services/booking-service'
 import { createdBooking } from '@support/bookings'
 import { CONTRACT_TARGET, PROVIDER, clientFor, contractWith } from './support/contract'
@@ -31,6 +31,13 @@ const bookingPayload = {
   email: 'ada@example.com',
   phone: '01234567890',
   bookingdates: { checkin: '2027-01-01', checkout: '2027-01-05' },
+}
+
+const bookingUpdate = {
+  firstname: 'Grace',
+  lastname: 'Hopper',
+  depositpaid: false,
+  bookingdates: { checkin: '2029-06-01', checkout: '2029-06-05' },
 }
 
 const token = 'aBcD1234eFgH5678'
@@ -117,6 +124,62 @@ describe('rbp-booking contract', () => {
       expect(assertValid(bookingSchema, createdBooking(response.data)).firstname).toBe(
         bookingPayload.firstname,
       )
+    })
+  })
+
+  it('updates a booking for an authenticated caller', async () => {
+    const contract = contractWith(PROVIDER.booking)
+      .given(PROVIDER_STATE.bookedRoom)
+      .uponReceiving('a booking update from an authenticated caller')
+      .withRequest({
+        method: 'PUT',
+        path: fromProviderState('/${bookingid}', '/1'),
+        contentType: 'application/json',
+        headers: { Cookie: sessionCookie },
+        body: { ...bookingUpdate, roomid: fromProviderState('${roomid}', 1) },
+      })
+      .willRespondWith({
+        status: 200,
+        contentType: 'application/json',
+        body: {
+          bookingid: integer(1),
+          booking: like({
+            ...bookingTemplate,
+            firstname: string(bookingUpdate.firstname),
+            lastname: string(bookingUpdate.lastname),
+          }),
+        },
+      })
+
+    await contract.executeTest(async (server) => {
+      const response = await new BookingService(clientFor(server)).update(
+        1,
+        { ...bookingUpdate, roomid: 1 },
+        token,
+      )
+
+      expect(response.status).toBe(200)
+      expect(assertValid(updatedBookingSchema, response.data).booking.firstname).toBe(
+        bookingUpdate.firstname,
+      )
+    })
+  })
+
+  it('deletes a booking for an authenticated caller', async () => {
+    const contract = contractWith(PROVIDER.booking)
+      .given(PROVIDER_STATE.bookedRoom)
+      .uponReceiving('a booking deletion from an authenticated caller')
+      .withRequest({
+        method: 'DELETE',
+        path: fromProviderState('/${bookingid}', '/1'),
+        headers: { Cookie: sessionCookie },
+      })
+      .willRespondWith({ status: 202 })
+
+    await contract.executeTest(async (server) => {
+      const response = await new BookingService(clientFor(server)).delete(1, token)
+
+      expect(response.status).toBe(202)
     })
   })
 })

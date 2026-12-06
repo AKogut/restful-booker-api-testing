@@ -10,33 +10,52 @@ The obvious framing — "the Report service consumes Booking and Room" — is no
 
 What we do own is the client layer in [`src/services/`](../src/services/), and it is a real consumer with real expectations. So:
 
-| Consumer        | Providers                             |
-| --------------- | ------------------------------------- |
-| `rbp-api-tests` | `rbp-auth`, `rbp-room`, `rbp-booking` |
+| Consumer        | Providers                                                                          |
+| --------------- | ---------------------------------------------------------------------------------- |
+| `rbp-api-tests` | `rbp-auth`, `rbp-room`, `rbp-booking`, `rbp-message`, `rbp-branding`, `rbp-report` |
 
-Every consumer test drives the production `AuthService` / `RoomService` / `BookingService` through the production `HttpClient` against Pact's mock server. No test double, no re-implementation — `HttpClient` already takes its base URL by constructor, so pointing it at the mock required no change to `src/`.
+Every consumer test drives the production service class for its provider (`AuthService`, `RoomService`, `BookingService`, `MessageService`, `BrandingService`, `ReportService`) through the production `HttpClient` against Pact's mock server. No test double, no re-implementation — `HttpClient` already takes its base URL by constructor, so pointing it at the mock required no change to `src/`.
 
 The responses are then validated by the **same Zod schemas** the live suite uses, and the adapters that normalize the two targets (`extractToken`, `createdBooking`) run on the mock's response exactly as they run on the platform's. A pact example that the schema rejects fails the consumer test before it can ever be published.
 
 ## What is under contract
 
-Nine interactions, each carrying a provider state:
+Twenty-four interactions. Each carries a provider state, except the two any caller can make on an empty platform:
 
-| Provider      | Interaction                                   | State                          |
-| ------------- | --------------------------------------------- | ------------------------------ |
-| `rbp-auth`    | login with valid credentials → session cookie | an admin account exists        |
-| `rbp-auth`    | login with an incorrect password → rejected   | an admin account exists        |
-| `rbp-auth`    | validate a live token                         | an active admin session exists |
-| `rbp-room`    | list every room                               | a room exists                  |
-| `rbp-room`    | fetch one room by id                          | a room exists                  |
-| `rbp-room`    | create a room as an authenticated caller      | an active admin session exists |
-| `rbp-booking` | list the bookings held against a room         | a room with one booking exists |
-| `rbp-booking` | fetch one booking by id                       | a room with one booking exists |
-| `rbp-booking` | create a booking against an existing room     | a room exists                  |
+| Provider       | Interaction                                   | State                          |
+| -------------- | --------------------------------------------- | ------------------------------ |
+| `rbp-auth`     | login with valid credentials → session cookie | an admin account exists        |
+| `rbp-auth`     | login with an incorrect password → rejected   | an admin account exists        |
+| `rbp-auth`     | validate a live token                         | an active admin session exists |
+| `rbp-auth`     | log out a live token                          | an active admin session exists |
+| `rbp-room`     | list every room                               | a room exists                  |
+| `rbp-room`     | fetch one room by id                          | a room exists                  |
+| `rbp-room`     | create a room as an authenticated caller      | an active admin session exists |
+| `rbp-room`     | update a room                                 | a room exists                  |
+| `rbp-room`     | delete a room                                 | a room exists                  |
+| `rbp-booking`  | list the bookings held against a room         | a room with one booking exists |
+| `rbp-booking`  | fetch one booking by id                       | a room with one booking exists |
+| `rbp-booking`  | create a booking against an existing room     | a room exists                  |
+| `rbp-booking`  | update a booking                              | a room with one booking exists |
+| `rbp-booking`  | delete a booking                              | a room with one booking exists |
+| `rbp-message`  | send a contact message as a guest             | none                           |
+| `rbp-message`  | list the inbox                                | a message exists               |
+| `rbp-message`  | fetch one message by id                       | a message exists               |
+| `rbp-message`  | count the unread messages                     | a message exists               |
+| `rbp-message`  | mark a message as read                        | a message exists               |
+| `rbp-message`  | delete a message                              | a message exists               |
+| `rbp-branding` | read the branding                             | none                           |
+| `rbp-branding` | update the branding with a full payload       | an active admin session exists |
+| `rbp-report`   | report the bookings of every room             | a room with one booking exists |
+| `rbp-report`   | report the bookings of one room               | a room with one booking exists |
+
+The wrong-password login is the only rejection under contract. What happens after a logout or a delete stays with the live suites, and so does the report without a valid token.
+
+The branding update sends an absolute `logoUrl`, because the provider refuses a relative one. It changes the stack's one branding record: CI throws the stack away after the job, and a local `npm run pact:verify` leaves the branding changed until `npm run docker:down`.
 
 ## Provider states are seeded through the real API
 
-RBP has no state-setup endpoint, so the states are established the only way available: by calling the platform. Each handler in [`scripts/verify-providers.ts`](../scripts/verify-providers.ts) provisions what the interaction needs — a session, a room, a booking — reusing the same `provisionRoom` and `adminToken` helpers the live suites use, and returns the identifiers it created.
+RBP has no state-setup endpoint, so the states are established the only way available: by calling the platform. Each handler in [`scripts/verify-providers.ts`](../scripts/verify-providers.ts) provisions what the interaction needs — a session, a room, a booking, a message — reusing the same `provisionRoom` and `adminToken` helpers the live suites use, and returns the identifiers it created.
 
 Those identifiers are injected back into the replayed request through Pact's provider-state generators, so nothing is pinned to a seeded id:
 

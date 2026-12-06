@@ -31,6 +31,20 @@ const roomPayload: RoomPayload = {
   roomPrice: 123,
 }
 
+const roomUpdate: RoomPayload = {
+  roomName: '902',
+  type: 'Twin',
+  accessible: false,
+  image: '/images/room3.jpg',
+  description: 'A room updated by the contract suite',
+  features: ['TV'],
+  roomPrice: 234,
+}
+
+const token = 'contract-session'
+const sessionCookie = fromProviderState('token=${token}', `token=${token}`)
+const roomPath = fromProviderState('/${roomid}', '/1')
+
 describe('rbp-room contract', () => {
   it('lists the rooms the suite provisions against', async () => {
     const contract = contractWith(PROVIDER.room)
@@ -95,6 +109,45 @@ describe('rbp-room contract', () => {
 
       expect(response.status).toBe(expectedStatus('resource.created', CONTRACT_TARGET))
       expect(assertValid(roomSchema, response.data).roomName).toBe(roomPayload.roomName)
+    })
+  })
+
+  it('updates a room for an authenticated caller', async () => {
+    const contract = contractWith(PROVIDER.room)
+      .given(PROVIDER_STATE.roomExists)
+      .uponReceiving('a room update from an authenticated caller')
+      .withRequest({
+        method: 'PUT',
+        path: roomPath,
+        contentType: 'application/json',
+        headers: { Cookie: sessionCookie },
+        body: roomUpdate,
+      })
+      .willRespondWith({
+        status: 202,
+        contentType: 'application/json',
+        body: like({ ...roomTemplate, ...roomUpdate }),
+      })
+
+    await contract.executeTest(async (server) => {
+      const response = await new RoomService(clientFor(server)).update(1, roomUpdate, token)
+
+      expect(response.status).toBe(202)
+      expect(assertValid(roomSchema, response.data).roomPrice).toBe(roomUpdate.roomPrice)
+    })
+  })
+
+  it('deletes a room for an authenticated caller', async () => {
+    const contract = contractWith(PROVIDER.room)
+      .given(PROVIDER_STATE.roomExists)
+      .uponReceiving('a room deletion from an authenticated caller')
+      .withRequest({ method: 'DELETE', path: roomPath, headers: { Cookie: sessionCookie } })
+      .willRespondWith({ status: 202 })
+
+    await contract.executeTest(async (server) => {
+      const response = await new RoomService(clientFor(server)).delete(1, token)
+
+      expect(response.status).toBe(202)
     })
   })
 })
