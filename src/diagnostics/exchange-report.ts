@@ -1,6 +1,12 @@
 import type { ExchangeDiagnostic } from '@client/request-logger'
 import { isTransientStatus } from '@client/retry-policy'
 
+export interface GroupStats {
+  count: number
+  p95: number
+  errors: number
+}
+
 export interface ExchangeReport {
   total: number
   byStatus: Record<string, number>
@@ -9,6 +15,8 @@ export interface ExchangeReport {
   sessionRenewals: number
   transient: ExchangeDiagnostic[]
   byHost: Record<string, { count: number; p95: number }>
+  byService: Record<string, GroupStats>
+  byRoute: Record<string, GroupStats>
   authExchanges: ExchangeDiagnostic[]
   durations: { p50: number; p95: number; max: number }
   slowest: ExchangeDiagnostic[]
@@ -42,6 +50,34 @@ const hostOf = (url: string): string => {
   }
 }
 
+const SERVICES = new Set(['auth', 'room', 'booking', 'message', 'branding', 'report'])
+
+const pathSegments = (url: string): string[] | undefined => {
+  try {
+    const segments = new URL(url).pathname.split('/').filter((segment) => segment.length > 0)
+    return segments[0] === 'api' ? segments.slice(1) : segments
+  } catch {
+    return undefined
+  }
+}
+
+const serviceOf = (url: string): string => {
+  const service = pathSegments(url)?.[0]
+  return service !== undefined && SERVICES.has(service) ? service : 'other'
+}
+
+const routeOf = (method: string, url: string): string => {
+  const segments = pathSegments(url)
+  if (segments === undefined) {
+    return `${method} other`
+  }
+  const path = segments.map((segment) => (/^\d+$/.test(segment) ? ':id' : segment)).join('/')
+  return `${method} ${path.length === 0 ? '/' : path}`
+}
+
+const isError = (entry: ExchangeDiagnostic): boolean =>
+  entry.status === undefined || entry.status >= 500
+
 const percentile = (sorted: number[], fraction: number): number => {
   if (sorted.length === 0) {
     return 0
@@ -50,17 +86,18 @@ const percentile = (sorted: number[], fraction: number): number => {
   return sorted[index] ?? 0
 }
 
-const hostStats = (
+const groupStats = (
   exchanges: ExchangeDiagnostic[],
-): Record<string, { count: number; p95: number }> => {
+  keyOf: (entry: ExchangeDiagnostic) => string,
+): Record<string, GroupStats> => {
   const grouped = new Map<string, ExchangeDiagnostic[]>()
   for (const entry of exchanges) {
-    const host = hostOf(entry.url)
-    grouped.set(host, [...(grouped.get(host) ?? []), entry])
+    const key = keyOf(entry)
+    grouped.set(key, [...(grouped.get(key) ?? []), entry])
   }
   return Object.fromEntries(
-    [...grouped.entries()].map(([host, entries]) => [
-      host,
+    [...grouped.entries()].map(([key, entries]) => [
+      key,
       {
         count: entries.length,
         p95: percentile(
@@ -70,10 +107,28 @@ const hostStats = (
             .sort((a, b) => a - b),
           0.95,
         ),
+        errors: entries.filter(isError).length,
       },
     ]),
   )
 }
+
+const hostStats = (
+  exchanges: ExchangeDiagnostic[],
+): Record<string, { count: number; p95: number }> => {
+  const grouped = groupStats(exchanges, (entry) => hostOf(entry.url))
+  return Object.fromEntries(
+    Object.entries(grouped).map(([host, { count, p95 }]) => [host, { count, p95 }]),
+  )
+}
+
+const slowestRoutes = (byRoute: Record<string, GroupStats>): [string, GroupStats][] =>
+  Object.entries(byRoute)
+    .sort(([a, left], [b, right]) => right.p95 - left.p95 || a.localeCompare(b))
+    .slice(0, 10)
+
+const statsLine = (name: string, stats: GroupStats): string =>
+  `  ${name.padEnd(34)} ${String(stats.count).padStart(4)}  ${String(stats.p95).padStart(6)}  ${stats.errors}`
 
 export const buildReport = (exchanges: ExchangeDiagnostic[], slowestCount = 10): ExchangeReport => {
   const durations = exchanges
@@ -97,6 +152,8 @@ export const buildReport = (exchanges: ExchangeDiagnostic[], slowestCount = 10):
       (entry) => entry.status !== undefined && isTransientStatus(entry.status),
     ),
     byHost: hostStats(exchanges),
+    byService: groupStats(exchanges, (entry) => serviceOf(entry.url)),
+    byRoute: groupStats(exchanges, (entry) => routeOf(entry.method, entry.url)),
     authExchanges: exchanges.filter((entry) => entry.url.includes('/auth/')),
     durations: {
       p50: percentile(durations, 0.5),
@@ -137,6 +194,18 @@ export const formatReport = (report: ExchangeReport): string => {
   line('By host (count, p95 ms):')
   for (const [host, stats] of Object.entries(report.byHost).sort()) {
     line(`  ${host.padEnd(34)} ${String(stats.count).padStart(4)}  ${stats.p95}`)
+  }
+  line('')
+
+  line('By service (count, p95 ms, errors):')
+  for (const [service, stats] of Object.entries(report.byService).sort()) {
+    line(statsLine(service, stats))
+  }
+  line('')
+
+  line('Slowest routes by p95 (count, p95 ms, errors):')
+  for (const [route, stats] of slowestRoutes(report.byRoute)) {
+    line(statsLine(route, stats))
   }
   line('')
 
