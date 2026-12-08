@@ -10,7 +10,7 @@ import { INJECTION_PAYLOADS } from '../support/injection-payloads'
 import { sharedToken } from '../support/session'
 
 const config = getConfig()
-const { auth, room } = createServicesWithoutRetry(config)
+const { auth, room, booking } = createServicesWithoutRetry(config)
 
 const PATIENT_CLIENT_TIMEOUT_MS = 60_000
 const PATIENT_TIMEOUT_MS = 70_000
@@ -18,6 +18,8 @@ const PATIENT_TIMEOUT_MS = 70_000
 const patient = createServicesWithoutRetry({ ...config, timeoutMs: PATIENT_CLIENT_TIMEOUT_MS })
 
 const asPayload = (value: Record<string, unknown>): RoomPayload => value as unknown as RoomPayload
+
+const asRoomId = (value: string): number => value as unknown as number
 
 let token: string
 const createdRoomIds = new CreatedResources('room')
@@ -109,6 +111,14 @@ describe('input type validation @security', () => {
 
     expect(response.status).toBeGreaterThanOrEqual(400)
     expect(response.status).toBeLessThan(500)
+  })
+
+  guardsDefect('BUG-014', 'rejects a non-numeric roomid on the booking summary with a 4xx', {
+    reproduce: () => booking.summary(asRoomId('abc'), token),
+    expectCorrect: (response) => {
+      expect(response.status).toBeGreaterThanOrEqual(400)
+      expect(response.status).toBeLessThan(500)
+    },
   })
 })
 
