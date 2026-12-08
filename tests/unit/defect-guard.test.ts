@@ -6,6 +6,7 @@ import { ApiError } from '@client/api-error'
 import {
   DEFECT_REPORTS,
   FIXED_DEFECT_REPORTS,
+  SUPERSEDED_DEFECT_REPORTS,
   defectFixedMessage,
   observeDefect,
 } from '@support/defect-guard'
@@ -19,13 +20,16 @@ const reportIdsOnDisk = (): string[] =>
     .flatMap((name) => /^(BUG-\d{3})-/.exec(name)?.slice(1, 2) ?? [])
     .sort()
 
-const recordedStatus = (id: string): string | undefined => {
+const recordedStatusLine = (id: string): string | undefined => {
   const file = readdirSync(reportsDir).find((name) => name.startsWith(`${id}-`))
   if (file === undefined) {
     return undefined
   }
-  return /^\| Status\s*\|\s*(\w+)/m.exec(readFileSync(join(reportsDir, file), 'utf8'))?.[1]
+  return /^\| Status\s*\|\s*(.+?)\s*\|$/m.exec(readFileSync(join(reportsDir, file), 'utf8'))?.[1]
 }
+
+const recordedStatus = (id: string): string | undefined =>
+  /^\w+/.exec(recordedStatusLine(id) ?? '')?.[0]
 
 const reportIdsCoveredBy = (helper: 'guardsDefect' | 'guardsFix'): string[] => {
   const sources = readdirSync(testsDir, { recursive: true, encoding: 'utf8' })
@@ -40,6 +44,14 @@ const reportIdsCoveredBy = (helper: 'guardsDefect' | 'guardsFix'): string[] => {
 }
 
 const isFixed = (id: string): boolean => (FIXED_DEFECT_REPORTS as readonly string[]).includes(id)
+
+const supersededBy = (id: string): string | undefined =>
+  (SUPERSEDED_DEFECT_REPORTS as Partial<Record<string, string>>)[id]
+
+const isOpen = (id: string): boolean => !isFixed(id) && supersededBy(id) === undefined
+
+const declaredStatus = (id: string): string =>
+  isFixed(id) ? 'Fixed' : supersededBy(id) === undefined ? 'Open' : 'Superseded'
 
 describe('observeDefect', () => {
   it('reports the defect as present when the correct behaviour is not observed', async () => {
@@ -109,9 +121,7 @@ describe('report-to-guard parity', () => {
   })
 
   it('guards every open report', () => {
-    expect(reportIdsCoveredBy('guardsDefect')).toEqual(
-      DEFECT_REPORTS.filter((id) => !isFixed(id)).sort(),
-    )
+    expect(reportIdsCoveredBy('guardsDefect')).toEqual(DEFECT_REPORTS.filter(isOpen).sort())
   })
 
   it('keeps a regression test for every fixed report', () => {
@@ -120,7 +130,15 @@ describe('report-to-guard parity', () => {
 
   it('records the status each report is declared with', () => {
     for (const id of DEFECT_REPORTS) {
-      expect(recordedStatus(id), id).toBe(isFixed(id) ? 'Fixed' : 'Open')
+      expect(recordedStatus(id), id).toBe(declaredStatus(id))
+    }
+  })
+
+  it('names, in each superseded report, the report that replaced it', () => {
+    for (const [id, successor] of Object.entries(SUPERSEDED_DEFECT_REPORTS)) {
+      expect(isFixed(id), id).toBe(false)
+      expect(supersededBy(successor), successor).toBeUndefined()
+      expect(recordedStatusLine(id), id).toContain(successor)
     }
   })
 })

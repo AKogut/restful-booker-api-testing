@@ -11,6 +11,7 @@ export const DEFECT_REPORTS = [
   'BUG-010',
   'BUG-011',
   'BUG-012',
+  'BUG-013',
 ] as const
 
 export type DefectReport = (typeof DEFECT_REPORTS)[number]
@@ -22,7 +23,13 @@ export const FIXED_DEFECT_REPORTS = [
 
 export type FixedDefectReport = (typeof FIXED_DEFECT_REPORTS)[number]
 
-export type OpenDefectReport = Exclude<DefectReport, FixedDefectReport>
+export const SUPERSEDED_DEFECT_REPORTS = {
+  'BUG-008': 'BUG-013',
+} as const satisfies Partial<Record<DefectReport, DefectReport>>
+
+export type SupersededDefectReport = keyof typeof SUPERSEDED_DEFECT_REPORTS
+
+export type OpenDefectReport = Exclude<DefectReport, FixedDefectReport | SupersededDefectReport>
 
 export type DefectVerdict = 'present' | 'fixed'
 

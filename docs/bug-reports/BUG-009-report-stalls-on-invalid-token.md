@@ -72,7 +72,7 @@ Found while writing the guarding test for [BUG-007](BUG-007-invalid-token-return
 ## Related
 
 - [BUG-007](BUG-007-invalid-token-returns-500.md) — `room.create` and `booking.list` return the same `500`, without the stall
-- [BUG-008](BUG-008-summary-accepts-any-token.md) — `booking.summary` accepts any non-empty token
+- [BUG-008](BUG-008-summary-accepts-any-token.md) — `booking.summary` accepted any non-empty token, superseded by [BUG-013](BUG-013-summary-needs-no-auth.md) now that it asks for none
 
 ## Notes
 
