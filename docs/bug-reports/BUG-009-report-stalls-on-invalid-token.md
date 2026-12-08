@@ -77,3 +77,15 @@ Found while writing the guarding test for [BUG-007](BUG-007-invalid-token-return
 ## Notes
 
 Guarded by a `guardsDefect` test asserting `401`, using a client with an extended timeout so the assertion — not the transport — decides the outcome. The test costs ~31 s per run, which is the honest price of covering this defect until it is fixed.
+
+## Rechecked on 2026-12-08
+
+The stall no longer reproduces; the `500` does. Since 2026-11-27, when the hosted platform came back answering like the published images, an invalid token gets its `500` at once: in 142 ms in the exchange log of [CI run 45964499966](https://github.com/AKogut/restful-booker-api-testing/actions/runs/45964499966) on 2026-11-27, and in 91, 96 and 92 ms in three runs on 2026-12-08.
+
+| Token sent                 | Status | Latency |
+| -------------------------- | ------ | ------- |
+| _(no cookie)_              | `400`  | ~0.07 s |
+| `garbage-not-a-real-token` | `500`  | ~0.09 s |
+| `token=` (empty)           | `500`  | ~0.07 s |
+
+An invalid token is still answered as a server failure rather than refused, so the report stays open for the `500`. The guard now accepts any `4xx` instead of `401` alone, because live's answer to a missing token here changed to `400` and a fix could answer either that or `403`. It keeps its patient client, so that if the stall comes back the assertion, not the transport, still decides the outcome.

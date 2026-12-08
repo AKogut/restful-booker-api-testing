@@ -3,7 +3,12 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@client/api-error'
-import { DEFECT_REPORTS, defectFixedMessage, observeDefect } from '@support/defect-guard'
+import {
+  DEFECT_REPORTS,
+  FIXED_DEFECT_REPORTS,
+  defectFixedMessage,
+  observeDefect,
+} from '@support/defect-guard'
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 const reportsDir = join(repoRoot, 'docs', 'bug-reports')
@@ -14,16 +19,27 @@ const reportIdsOnDisk = (): string[] =>
     .flatMap((name) => /^(BUG-\d{3})-/.exec(name)?.slice(1, 2) ?? [])
     .sort()
 
-const guardedReportIds = (): string[] => {
+const recordedStatus = (id: string): string | undefined => {
+  const file = readdirSync(reportsDir).find((name) => name.startsWith(`${id}-`))
+  if (file === undefined) {
+    return undefined
+  }
+  return /^\| Status\s*\|\s*(\w+)/m.exec(readFileSync(join(reportsDir, file), 'utf8'))?.[1]
+}
+
+const reportIdsCoveredBy = (helper: 'guardsDefect' | 'guardsFix'): string[] => {
   const sources = readdirSync(testsDir, { recursive: true, encoding: 'utf8' })
     .filter((name) => name.endsWith('.test.ts'))
     .map((name) => readFileSync(join(testsDir, name), 'utf8'))
     .join('\n')
+  const call = new RegExp(`${helper}\\(\\s*'(BUG-\\d{3})'`, 'g')
 
-  return [...new Set([...sources.matchAll(/guardsDefect\(\s*'(BUG-\d{3})'/g)].map(([, id]) => id))]
+  return [...new Set([...sources.matchAll(call)].map(([, id]) => id))]
     .filter((id): id is string => id !== undefined)
     .sort()
 }
+
+const isFixed = (id: string): boolean => (FIXED_DEFECT_REPORTS as readonly string[]).includes(id)
 
 describe('observeDefect', () => {
   it('reports the defect as present when the correct behaviour is not observed', async () => {
@@ -92,7 +108,19 @@ describe('report-to-guard parity', () => {
     expect([...DEFECT_REPORTS].sort()).toEqual(reportIdsOnDisk())
   })
 
-  it('guards every declared report', () => {
-    expect(guardedReportIds()).toEqual([...DEFECT_REPORTS].sort())
+  it('guards every open report', () => {
+    expect(reportIdsCoveredBy('guardsDefect')).toEqual(
+      DEFECT_REPORTS.filter((id) => !isFixed(id)).sort(),
+    )
+  })
+
+  it('keeps a regression test for every fixed report', () => {
+    expect(reportIdsCoveredBy('guardsFix')).toEqual([...FIXED_DEFECT_REPORTS].sort())
+  })
+
+  it('records the status each report is declared with', () => {
+    for (const id of DEFECT_REPORTS) {
+      expect(recordedStatus(id), id).toBe(isFixed(id) ? 'Fixed' : 'Open')
+    }
   })
 })

@@ -47,3 +47,7 @@ Severity **Minor**: no data or credential is exposed and no single header is exp
 ## Notes
 
 Guarded by a `guardsDefect` test asserting the headers are absent. The suite passes while the defect exists and flags the moment the platform stops emitting them.
+
+## Rechecked on 2026-12-08
+
+Still reproduces on live: `/room`, `/branding`, `/report/room/1` and `/message/count` all carry `x-railway-request-id`, `x-railway-edge` and `x-hikari-trace`. The edge they name is now `waw1` rather than `ams1`.

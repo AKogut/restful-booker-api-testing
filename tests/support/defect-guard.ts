@@ -3,12 +3,13 @@ import { supports } from '@profiles/target-profile'
 import {
   defectFixedMessage,
   observeDefect,
-  type DefectReport,
   type DefectReproduction,
+  type FixedDefectReport,
+  type OpenDefectReport,
 } from '@support/defect-guard'
 
 export const guardsDefect = <Observation>(
-  report: DefectReport,
+  report: OpenDefectReport,
   name: string,
   reproduction: DefectReproduction<Observation>,
   timeoutMs?: number,
@@ -22,4 +23,13 @@ export const guardsDefect = <Observation>(
     },
     timeoutMs,
   )
+}
+
+export const guardsFix = (
+  report: FixedDefectReport,
+  name: string,
+  test: () => Promise<void>,
+  timeoutMs?: number,
+): void => {
+  it.skipIf(!supports('defects.fixed'))(`${name} (${report}, fixed)`, test, timeoutMs)
 }

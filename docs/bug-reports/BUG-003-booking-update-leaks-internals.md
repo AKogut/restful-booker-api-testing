@@ -51,3 +51,11 @@ The same internal leak occurs on `PUT /api/branding` when the payload fails vali
 ## Notes
 
 Guarded by a `guardsDefect` test — the suite will flag the moment the defect is fixed so the marker can be removed.
+
+## Rechecked on 2026-12-08
+
+Still reproduces on live: the update above answers `400` with an `errorMessage` that names `BookingController.updateBooking` and `java.sql.SQLException`.
+
+It is no longer confined to the update path. Since 2026-11-27, when the hosted platform came back answering like the published images, every validation error on live carries the same internals, as the images always did ([target-differences.md](../target-differences.md#why-the-defect-guards-are-live-only)). On 2026-12-08 `POST /api/booking`, `POST /api/room`, `POST /api/message` and `PUT /api/branding` each answered an invalid field with `400`, an `errorMessage` naming its controller method and `java.sql.SQLException`, and a `fieldErrors` list. The clean `{"errors":[...]}` answer from the create endpoint, which this report compares against, no longer exists on live.
+
+The guard still checks the update path only, and it passes because the update leaks, which is this report's defect. The wider leak is why `errors.sanitized` is off on both targets.

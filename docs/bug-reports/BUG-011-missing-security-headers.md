@@ -45,3 +45,7 @@ Severity **Minor**: the practical exposure for a JSON API consumed by non-browse
 ## Notes
 
 Because the headers are a deployment concern, this is asserted only against the `live` target. Guarded by a `guardsDefect` test; the suite flags the moment the headers appear.
+
+## Rechecked on 2026-12-08
+
+Still reproduces on live: none of the four headers is set on `/room`, `/branding`, `/report/room/1` or `/message/count`.

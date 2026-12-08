@@ -24,8 +24,13 @@ describe('supports', () => {
     expect(supports('auth.tokenInBody', 'local')).toBe(false)
   })
 
-  it('reports documented defects as reproduced on neither target', () => {
-    expect(supports('defects.documented', 'live')).toBe(false)
+  it('guards the documented defects on live only', () => {
+    expect(supports('defects.documented', 'live')).toBe(true)
     expect(supports('defects.documented', 'local')).toBe(false)
+  })
+
+  it('checks the fixed defects on live only, where the fixes were confirmed', () => {
+    expect(supports('defects.fixed', 'live')).toBe(true)
+    expect(supports('defects.fixed', 'local')).toBe(false)
   })
 })

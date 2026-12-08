@@ -1,14 +1,14 @@
 # BUG-007: An invalid token returns 500 instead of 401
 
-| Field         | Value                                                                                                     |
-| ------------- | --------------------------------------------------------------------------------------------------------- |
-| Severity      | Major                                                                                                     |
-| Priority      | High                                                                                                      |
-| Status        | Open                                                                                                      |
-| Service       | room, booking                                                                                             |
-| Endpoint      | `POST /api/room`, `GET /api/booking`                                                                      |
-| Environment   | https://automationintesting.online (live), 2026-07-20                                                     |
-| Covering test | `tests/negative/authorization.test.ts` → `guardsDefect('BUG-007', 'rejects … carrying an invalid token')` |
+| Field         | Value                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| Severity      | Major                                                                                                  |
+| Priority      | High                                                                                                   |
+| Status        | Fixed — no longer reproduces on live since 2026-11-27, confirmed 2026-12-08                            |
+| Service       | room, booking                                                                                          |
+| Endpoint      | `POST /api/room`, `GET /api/booking`                                                                   |
+| Environment   | https://automationintesting.online (live), 2026-07-20                                                  |
+| Covering test | `tests/negative/authorization.test.ts` → `guardsFix('BUG-007', 'rejects … carrying an invalid token')` |
 
 ## Summary
 
@@ -77,3 +77,18 @@ Found while investigating a CI failure on PR #65, where `tests/smoke/rooms.test.
 Guarded by `guardsDefect` tests asserting `401`. The suite passes while the defect exists and flags the moment the platform is fixed.
 
 This guard is the one that absorbed a hung `POST /room` during the #67 investigation: under the previous `it.fails` idiom the timeout satisfied the inverted outcome and the run stayed green. Under `guardsDefect` a transport failure fails the test.
+
+## Resolution
+
+Fixed on live. Since the hosted platform came back on 2026-11-27 answering like the published images, both endpoints refuse an invalid token the way they refuse a missing one. In the exchange log of [CI run 45964499966](https://github.com/AKogut/restful-booker-api-testing/actions/runs/45964499966) on 2026-11-27, `GET /booking` answered `403` both to the call without a token and to the guard's call with an invalid one. Checked again on 2026-12-08:
+
+| Endpoint       | No token | Invalid token | Empty token |
+| -------------- | -------- | ------------- | ----------- |
+| `POST /room`   | `403`    | `403`         | `403`       |
+| `GET /booking` | `403`    | `403`         | `403`       |
+
+The status is `403`, not the `401` this report asked for, because live now answers a missing token with `403` as well (`authz.missingToken` in `src/profiles/target-profile.ts`). What the report asked for holds: an invalid token gets the same answer as a missing one, in under 0.2 s, and never a `500`.
+
+The guards did not notice. They expected `401`, live's answer to a missing token before the outage, so on 2026-11-27 they kept passing on a `403` that was not the defect, a false green of the kind [target-differences.md](../target-differences.md#why-the-defect-guards-are-live-only) warns about. They are retired. The expectation stays as regression tests, `guardsFix('BUG-007', …)`, which assert the profile's `authz.missingToken` status and run where `defects.fixed` holds: on live only, because they have not been run against the published images.
+
+`GET /report` still answers an invalid token with `500`, now within about 0.1 s. That stays with [BUG-009](BUG-009-report-stalls-on-invalid-token.md).

@@ -41,3 +41,7 @@ codes [URL.branding.logoUrl, URL.logoUrl, URL.java.lang.String, URL]
 ## Notes
 
 Guarded by a `guardsDefect` test. The attempt is rejected with `400`, so no branding state on the shared demo instance is mutated by the test.
+
+## Rechecked on 2026-12-08
+
+Still reproduces on live as described: `PUT /api/branding` with the body `GET` returned answers `400` on `logoUrl` `/images/rbp-logo.jpg`, and the error names `BrandingController.updateBranding` and `java.sql.SQLException`.

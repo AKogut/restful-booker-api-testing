@@ -16,7 +16,7 @@ Production-grade API test automation framework for the [Restful Booker Platform]
 
 > **Status:** feature-complete. All eleven milestones (M0–M10) are closed; the [project board](https://github.com/users/AKogut/projects/15) records how it was built. Ongoing work is upkeep — Dependabot updates and the nightly monitoring jobs.
 >
-> **Hosted demo:** after its October 2026 outage ([#162](https://github.com/AKogut/restful-booker-api-testing/issues/162)), the hosted platform came back on 27 November 2026 answering like the published images. Both targets now share one set of expectations, and the defect guards are skipped on both — see [docs/target-differences.md](docs/target-differences.md#since-27-november-2026).
+> **Hosted demo:** after its October 2026 outage ([#162](https://github.com/AKogut/restful-booker-api-testing/issues/162)), the hosted platform came back on 27 November 2026 answering like the published images. Both targets now share one set of expectations. The defect guards were skipped on both until 8 December 2026, when every report was rechecked against live: the guards run there again, and BUG-001 and BUG-007, which no longer reproduce, are kept as regression tests — see [docs/target-differences.md](docs/target-differences.md#since-27-november-2026).
 
 ## What it demonstrates
 
@@ -254,7 +254,7 @@ The target is selected by `ENV_FILE`; each env file sets `TEST_MODE`, which driv
 
 ### They are not the same API
 
-Until its October 2026 outage, the hosted platform ran code that was not in the open-source project — verified against the `2.2` images, the `latest` images and upstream `trunk` source, all three of which agree with each other and disagreed with live. Since 27 November 2026 it answers like the images, so both columns of the profile hold the same values; the profile stays, so a difference that comes back is a one-line change. The suite never pretends one set of expectations fits both:
+Until its October 2026 outage, the hosted platform ran code that was not in the open-source project — verified against the `2.2` images, the `latest` images and upstream `trunk` source, all three of which agree with each other and disagreed with live. Since 27 November 2026 it answers like the images, so both columns of the profile hold the same values, except the two capabilities that run the defect guards and the regression tests of fixed defects on live only; the profile stays, so a difference that comes back is a one-line change. The suite never pretends one set of expectations fits both:
 
 ```ts
 expect(response.status).toBe(expectedStatus('auth.rejected'))   // 403 on both since 27 Nov 2026; 401 live before
@@ -327,11 +327,11 @@ guardsDefect('BUG-002', 'returns 404 for a deleted room', async () => {
 
 `guardsDefect` classifies the outcome rather than inverting it: a failed assertion means the defect still reproduces, a clean pass means it is fixed (and names the report to close), and **a timeout or any other error fails the test**. Its predecessor, `it.fails`, accepted any failure at all — so a request that never completed looked exactly like a defect still present. That cost three false greens before it was replaced ([why](docs/test-strategy.md#why-not-itfails)).
 
-Each guard is paired with a written report in [docs/bug-reports/](docs/bug-reports/) — twelve reports, twelve guards, and a unit test asserting both directions of that parity.
+Each guard is paired with a written report in [docs/bug-reports/](docs/bug-reports/). When a guard reports a fix, the report is marked fixed and the guard becomes a `guardsFix` regression test with the same expectation. Twelve reports: ten open with a guard each, two fixed with a regression test each, and a unit test asserting that parity in every direction.
 
 ## Defects Found
 
-Twelve confirmed platform defects, each with reproduction steps, evidence and a guarding test:
+Twelve confirmed platform defects, each with reproduction steps, evidence and a guarding test. BUG-001 and BUG-007 no longer reproduce on live since 27 November 2026, confirmed on 8 December 2026, and their guards are now regression tests:
 
 | ID                                                                    | Defect                                                     | Severity |
 | --------------------------------------------------------------------- | ---------------------------------------------------------- | -------- |
@@ -364,7 +364,7 @@ History across runs is public on [Flakemetry](https://akogut.github.io/flakemetr
 - [Contract Testing](docs/contract-testing.md) — Pact consumer contracts, provider verification, and who the consumer is
 - [Security Scan](docs/security-scan.md) — OWASP ZAP baseline in CI, and how it complements the security suite
 - [Performance](perf/README.md) — k6 smoke-load harness, budgets, and why load is its own layer
-- [Bug Reports](docs/bug-reports/) — twelve defects with evidence and guarding tests
+- [Bug Reports](docs/bug-reports/) — twelve defects with evidence and guarding tests, two of them fixed
 
 ## Contributing
 

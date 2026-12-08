@@ -3,7 +3,7 @@ import { getConfig } from '@config/app-config'
 import { expectedStatus, supports } from '@profiles/target-profile'
 import { createServices } from '@services/service-factory'
 import { adminToken, extractToken } from '@support/session'
-import { guardsDefect } from '../support/defect-guard'
+import { guardsFix } from '../support/defect-guard'
 import { itWhenSupported } from '../support/target'
 
 const { auth } = createServices()
@@ -66,16 +66,13 @@ describe('auth service @smoke', () => {
     }
   })
 
-  guardsDefect('BUG-001', 'invalidates the token after logout', {
-    reproduce: async () => {
-      const token = await adminToken()
-      const logout = await auth.logout(token)
-      expect(logout.status).toBe(200)
+  guardsFix('BUG-001', 'invalidates the token after logout', async () => {
+    const token = await adminToken()
+    const logout = await auth.logout(token)
+    expect(logout.status).toBe(200)
 
-      return auth.validate(token)
-    },
-    expectCorrect: (response) => {
-      expect(response.status).toBe(expectedStatus('auth.tokenInvalid'))
-    },
+    const response = await auth.validate(token)
+
+    expect(response.status).toBe(expectedStatus('auth.tokenInvalid'))
   })
 })

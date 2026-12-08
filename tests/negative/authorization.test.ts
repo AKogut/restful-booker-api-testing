@@ -5,8 +5,8 @@ import type { Branding } from '@models/branding'
 import { getConfig } from '@config/app-config'
 import { expectedStatus, supports, type StatusKey } from '@profiles/target-profile'
 import { createServicesWithoutRetry } from '@services/service-factory'
-import { guardsDefect } from '../support/defect-guard'
-import { itWhenSupported } from '../support/target'
+import { guardsDefect, guardsFix } from '../support/defect-guard'
+import { describeWhenSupported, itWhenSupported } from '../support/target'
 
 const config = getConfig()
 const { auth, room, booking, message, branding, report } = createServicesWithoutRetry(config)
@@ -96,11 +96,10 @@ describe('invalid token handling @negative', () => {
   ]
 
   for (const [endpoint, call] of invalidTokenCalls) {
-    guardsDefect('BUG-007', `rejects ${endpoint} carrying an invalid token`, {
-      reproduce: call,
-      expectCorrect: (response) => {
-        expect(response.status).toBe(401)
-      },
+    guardsFix('BUG-007', `rejects ${endpoint} carrying an invalid token`, async () => {
+      const response = await call()
+
+      expect(response.status).toBe(expectedStatus('authz.missingToken'))
     })
   }
 
@@ -110,16 +109,20 @@ describe('invalid token handling @negative', () => {
     {
       reproduce: () => patient.report.get(INVALID_TOKEN),
       expectCorrect: (response) => {
-        expect(response.status).toBe(401)
+        expect(response.status).toBeGreaterThanOrEqual(400)
+        expect(response.status).toBeLessThan(500)
       },
     },
     PATIENT_TIMEOUT_MS,
   )
 
-  guardsDefect('BUG-008', 'rejects booking.summary carrying an invalid token', {
-    reproduce: () => booking.summary(ANY_ID, INVALID_TOKEN),
-    expectCorrect: (response) => {
-      expect(response.status).toBe(401)
-    },
+  describeWhenSupported('authz.bookingSummary')('where booking.summary requires a token', () => {
+    guardsDefect('BUG-008', 'rejects booking.summary carrying an invalid token', {
+      reproduce: () => booking.summary(ANY_ID, INVALID_TOKEN),
+      expectCorrect: (response) => {
+        expect(response.status).toBeGreaterThanOrEqual(400)
+        expect(response.status).toBeLessThan(500)
+      },
+    })
   })
 })
