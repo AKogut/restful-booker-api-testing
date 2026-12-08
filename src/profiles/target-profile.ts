@@ -17,7 +17,8 @@ const CAPABILITIES = {
   'auth.describesOutcome': { live: false, local: false },
   'authz.bookingSummary': { live: false, local: false },
   'errors.sanitized': { live: false, local: false },
-  'defects.documented': { live: false, local: false },
+  'defects.documented': { live: true, local: false },
+  'defects.fixed': { live: true, local: false },
 } satisfies Record<string, ByTarget<boolean>>
 
 export type StatusKey = keyof typeof STATUS

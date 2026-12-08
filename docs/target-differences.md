@@ -11,9 +11,30 @@ They are not interchangeable. This document records every difference the suite e
 
 ## Since 27 November 2026
 
-The hosted platform came back from its [October outage](https://github.com/AKogut/restful-booker-api-testing/issues/162) answering exactly like the published images. Every status and capability below now matches the `local` column on live, and BUG-001 no longer reproduces there. `src/profiles/target-profile.ts` therefore gives `live` the same values as `local`: every capability is off, and every defect guard is skipped on both targets.
+The hosted platform came back from its [October outage](https://github.com/AKogut/restful-booker-api-testing/issues/162) answering exactly like the published images. Every status, and every capability that describes the API, now matches the `local` column on live, and BUG-001 no longer reproduces there. `src/profiles/target-profile.ts` therefore gives `live` the same values as `local` for all of them. The two capabilities that run the defect records, `defects.documented` and `defects.fixed`, are on for live only.
 
-The `live` columns below record how the hosted platform answered before the outage, which is what the bug reports describe. If it goes back to those answers, restore the `live` values from these tables.
+From 27 November to 8 December 2026 `defects.documented` was off on live as well, and every defect guard was skipped on both targets. On 8 December 2026 each report was checked against live again, and the guards run there once more:
+
+| Report  | Live on 8 December 2026                                            | Test                                               |
+| ------- | ------------------------------------------------------------------ | -------------------------------------------------- |
+| BUG-001 | Fixed: a logged-out token is refused with `403`                    | Regression test, gated on `defects.fixed`          |
+| BUG-002 | Reproduces                                                         | Guard                                              |
+| BUG-003 | Reproduces; every validation error now leaks, not only an update's | Guard                                              |
+| BUG-004 | Reproduces                                                         | Guard, now accepting any `4xx`                     |
+| BUG-005 | Reproduces                                                         | Guard                                              |
+| BUG-006 | Reproduces                                                         | Guard                                              |
+| BUG-007 | Fixed: an invalid token gets `403`, as a missing one does          | Regression tests, gated on `defects.fixed`         |
+| BUG-008 | Changed: the endpoint needs no token at all                        | Guard, skipped while `authz.bookingSummary` is off |
+| BUG-009 | The `500` reproduces; the ~31 s stall does not                     | Guard, now accepting any `4xx`                     |
+| BUG-010 | Reproduces                                                         | Guard                                              |
+| BUG-011 | Reproduces                                                         | Guard                                              |
+| BUG-012 | Reproduces, in about 50 ms rather than up to 31 s                  | Guard                                              |
+
+Each report ends with a dated note and its evidence. Two guards had turned into false greens. The BUG-007 guards expected `401`, live's old answer to a missing token, so they kept passing on the `403` that replaced the `500`. The BUG-008 guard passed on a `200` that no longer comes from a presence-only check, because the endpoint now has no check at all. The guards that expected `401` for a refusal (BUG-004, BUG-008 and BUG-009) now accept any `4xx`, so a fix that answers with live's new statuses is noticed.
+
+Both capabilities stay off for `local`. BUG-010 and BUG-011 describe the deployment, and the images send none of live's infrastructure headers ([security-scan.md](security-scan.md)), so those guards would fail there. No other guard, and neither fix, has been checked against the images.
+
+The `live` columns below record how the hosted platform answered before the outage, which is what the bug reports describe. The two `defects.*` rows are the exception: they hold today's values, and `defects.fixed` was added on 8 December 2026. If live goes back to those answers, restore the other `live` values from these tables.
 
 Live's room listing now also holds rooms without `image` or `description`: room `201` came right after the three seeded rooms, with neither field. `src/schemas/room.schema.ts` and the exported JSON Schemas therefore make both fields optional.
 
@@ -56,6 +77,7 @@ Encoded as `supports(key)`; suites gate with `itWhenSupported(key)`.
 | `authz.bookingSummary`  | ✅   | ❌    | Booking-summary authorization tests are skipped |
 | `errors.sanitized`      | ✅   | ❌    | Clean-error assertion runs only where it holds  |
 | `defects.documented`    | ✅   | ❌    | Every defect guard is skipped                   |
+| `defects.fixed`         | ✅   | ❌    | Regression tests of fixed defects are skipped   |
 
 ### Why the defect guards are live-only
 
@@ -65,6 +87,8 @@ Two of them are notably **not** reproducible locally, which is itself informativ
 
 - [BUG-003](bug-reports/BUG-003-booking-update-leaks-internals.md) — live leaks internals only on booking update. **Locally every validation error leaks them**, including the full `org.springframework…` stack and `SQLException` text. Live has partially fixed what the public version does everywhere. This is exactly why `errors.sanitized` is a live-only capability: the security suite's "no internals in a validation error" assertion holds on live and would fail on local, so it runs only where it is true.
 - [BUG-008](bug-reports/BUG-008-summary-accepts-any-token.md) — locally `booking.summary` has no authentication at all, so there is no presence-only check to defeat.
+
+Since 27 November 2026 live does both of these the way the images do, checked again on 8 December 2026. Every validation error leaks the internals, which is why `errors.sanitized` is off on live too. `booking.summary` answers without any token, so the BUG-008 guard also needs `authz.bookingSummary`: an invalid token gets `200` there because nothing is checked, and a guard passing on that would be the false green described above.
 
 ## Response shape differences
 

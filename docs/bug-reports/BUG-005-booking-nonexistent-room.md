@@ -45,3 +45,7 @@ The booking service accepts and persists a booking that references a `roomid` wh
 ## Notes
 
 Guarded by a `guardsDefect` test that adds the created id to teardown cleanup before asserting, so no orphan is left behind. The test flips red the moment the platform enforces the room reference.
+
+## Rechecked on 2026-12-08
+
+Still reproduces on live: a booking for `"roomid": 999999` is accepted with `201` and can be read back. Since 2026-11-27 the body wraps the booking, `{"bookingid":…,"booking":{…}}`, as the published images do; the fields are the same.

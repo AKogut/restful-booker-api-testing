@@ -49,3 +49,9 @@ Authorization failures are inconsistent across the same service: `POST /api/room
 ## Notes
 
 Guarded by a `guardsDefect` test — the suite will flag the moment the defect is fixed so the marker can be removed.
+
+## Rechecked on 2026-12-08
+
+Still reproduces on live: a room deleted with `202` answers `GET /api/room/{roomid}` with `500` and the same body, and so does a room id that never existed (`GET /api/room/987654`).
+
+The related observation above no longer holds. Since 2026-11-27, when the hosted platform came back answering like the published images, `POST /api/room` and `DELETE /api/room/{id}` without a token both answer `403`.

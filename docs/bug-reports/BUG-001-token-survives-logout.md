@@ -1,14 +1,14 @@
 # BUG-001: Auth token remains valid after logout
 
-| Field         | Value                                                                                        |
-| ------------- | -------------------------------------------------------------------------------------------- |
-| Severity      | Major                                                                                        |
-| Priority      | High                                                                                         |
-| Status        | Open                                                                                         |
-| Service       | auth                                                                                         |
-| Endpoint      | `POST /api/auth/logout`, `POST /api/auth/validate`                                           |
-| Environment   | https://automationintesting.online (live), 2026-07-16                                        |
-| Covering test | `tests/smoke/auth.test.ts` → `guardsDefect('BUG-001', 'invalidates the token after logout')` |
+| Field         | Value                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| Severity      | Major                                                                                     |
+| Priority      | High                                                                                      |
+| Status        | Fixed — no longer reproduces on live since 2026-11-27, confirmed 2026-12-08               |
+| Service       | auth                                                                                      |
+| Endpoint      | `POST /api/auth/logout`, `POST /api/auth/validate`                                        |
+| Environment   | https://automationintesting.online (live), 2026-07-16                                     |
+| Covering test | `tests/smoke/auth.test.ts` → `guardsFix('BUG-001', 'invalidates the token after logout')` |
 
 ## Summary
 
@@ -51,3 +51,11 @@ Broken session termination: a leaked or intercepted token cannot be revoked by l
 ## Notes
 
 Guarded by a `guardsDefect` test — the suite will flag the moment the defect is fixed so the marker can be removed.
+
+## Resolution
+
+Fixed on live. The hosted platform came back from its October 2026 outage on 2026-11-27 answering like the published images, and this defect stopped reproducing that day: the guard failed with "BUG-001 no longer reproduces" in [CI run 45964499966](https://github.com/AKogut/restful-booker-api-testing/actions/runs/45964499966).
+
+Confirmed on 2026-12-08: after `POST /api/auth/logout`, `POST /api/auth/validate` with the same token answers `403`, and `POST /api/room` refuses the logged-out token with `403`. Logging one token out leaves another token of the same user valid.
+
+The guard is retired. Its expectation stays as a regression test, `guardsFix('BUG-001', …)`, which runs where `defects.fixed` holds: on live only, because it has not been run against the published images.

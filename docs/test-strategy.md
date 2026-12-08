@@ -54,7 +54,9 @@ Every confirmed platform defect gets:
 1. a report in [`docs/bug-reports/`](bug-reports/) with repro steps, evidence, impact and severity,
 2. a `guardsDefect` test that encodes the **expected correct behaviour**.
 
-This keeps defects visible instead of silently accommodated, and makes a platform fix surface immediately as a failing test rather than going unnoticed. Every guard is gated on `defects.documented` and runs only against the target whose behaviour it documents — including the header findings (BUG-010, BUG-011), which are specific to the deployment. Since 27 November 2026 the hosted platform answers like the published images, so no target documents these defects and every guard is skipped ([target-differences.md](target-differences.md#since-27-november-2026)).
+This keeps defects visible instead of silently accommodated, and makes a platform fix surface immediately as a failing test rather than going unnoticed. Every guard is gated on `defects.documented` and runs only against the target whose behaviour it documents — including the header findings (BUG-010, BUG-011), which are specific to the deployment. After the hosted platform came back on 27 November 2026 answering like the published images, every guard was skipped until 8 December 2026, when each report was checked against live again and the guards went back on there ([target-differences.md](target-differences.md#since-27-november-2026)).
+
+When a guard reports a fix, the report is marked `Fixed` with its dates and the guard becomes a regression test. `guardsFix` keeps the same expectation as an ordinary assertion, gated on `defects.fixed`, so the fix stays checked on the target where it was confirmed. BUG-001 and BUG-007 went that way on 8 December 2026.
 
 ### Why not `it.fails`
 
@@ -91,7 +93,7 @@ So a timeout is a failure, an unexpected `TypeError` is a failure, and a platfor
 
 Characterisation tests (`expect(status).toBe(500)`) were the other candidate. They fail on a timeout too, but they encode the wrong value as the expectation, and when the platform is fixed the assertion has to be rewritten rather than simply un-guarded. This approach keeps the expectation correct and still fails for the right reasons.
 
-The report id is a required, typed argument, so a guard cannot be written without naming its report — and a unit test asserts both directions of parity: every report on disk is declared, and every declared report is guarded.
+The report id is a required, typed argument, so a guard cannot be written without naming its report, and `guardsDefect` accepts only an open report while `guardsFix` accepts only a fixed one. A unit test asserts the parity in every direction: every report on disk is declared, every open report is guarded, every fixed report has a regression test, and each report's `Status` says which of the two it is.
 
 ### Test timeout must exceed the client timeout
 
@@ -207,7 +209,7 @@ They ran **different versions of the same API** until November 2026, so expectat
 
 ### The local target runs nightly, not on pull requests
 
-20 of the 169 tests skip against `local` — 16 defect-guard instances (the twelve guards, some fanned out over headers or endpoints) plus 4 capability-gated assertions. Gating merges on a run with an eighth of its tests switched off would trade a real signal for a fast one.
+20 of the 169 tests skip against `local` — 13 defect-guard instances (the ten open reports' guards, two of them fanned out over headers), 3 regression tests of fixed defects, and 4 capability-gated assertions. Gating merges on a run with an eighth of its tests switched off would trade a real signal for a fast one. Against `live`, 5 skip: the 4 capability-gated assertions and the BUG-008 guard, which also needs `authz.bookingSummary`.
 
 It is still worth running on a schedule, because its value is orthogonal to the PR gate: it detects the two targets **drifting further apart**, which is otherwise something we would only notice by accident. The `Local Target` workflow brings the stack up nightly, runs every live suite against it sequentially, and publishes its JUnit results under a separate artifact name so the two targets are never conflated. A failure means either the containers regressed or a new divergence appeared — the latter belongs in [target-differences.md](target-differences.md).
 

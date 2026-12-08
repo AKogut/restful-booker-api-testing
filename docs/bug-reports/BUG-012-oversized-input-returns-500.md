@@ -49,3 +49,7 @@ Severity **Minor**: no data is exposed and the room is not created; the cost is 
 Guarded by a `guardsDefect` test asserting a clean `4xx`, using a client with an extended timeout because the `500` can take over 30 s to arrive.
 
 That timeout is not incidental — **this guard never actually observed the `500` it documents.** Under the previous `it.fails` idiom the inverted outcome was satisfied either way: a fast `500` failed the assertion, and a slow response failed the transport, and both looked identical from the outside. Converting the guard to `guardsDefect` turned it red on the very first live run (`Test timed out in 30000ms`), which is what prompted measuring the latency above. It is the third instance of the false green described in [test-strategy.md](../test-strategy.md#why-not-itfails), and the only one found by the fix rather than before it.
+
+## Rechecked on 2026-12-08
+
+Still reproduces on live, but no longer slowly. A 2000-character description is accepted with `201`, the status live has used for a created room since 2026-11-27, while 3000 and 5000 characters each answer `500` in about 50 ms. The boundary now lies between 2000 and 3000 characters. The only `500` on `POST /api/room` in the exchange log of [CI run 45964499966](https://github.com/AKogut/restful-booker-api-testing/actions/runs/45964499966) on 2026-11-27 took 139 ms.

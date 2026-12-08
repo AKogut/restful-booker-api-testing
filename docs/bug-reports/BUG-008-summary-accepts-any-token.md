@@ -76,3 +76,19 @@ Found by probing every protected endpoint with an invalid token while reproducin
 ## Notes
 
 Guarded by a `guardsDefect` test asserting `401`. The suite passes while the defect exists and flags the moment the platform is fixed.
+
+## Rechecked on 2026-12-08
+
+No longer reproduces as described, and the guard is skipped. Since 2026-11-27, when the hosted platform came back answering like the published images, live serves this endpoint without any token, as the images always did ([target-differences.md](../target-differences.md#why-the-defect-guards-are-live-only)). The exchange log of [CI run 45964499966](https://github.com/AKogut/restful-booker-api-testing/actions/runs/45964499966) has it answering `200` to a request without a token on 2026-11-27. On 2026-12-08:
+
+| Token sent                 | Status |
+| -------------------------- | ------ |
+| _(no cookie)_              | `200`  |
+| `token=` (empty)           | `200`  |
+| `garbage-not-a-real-token` | `200`  |
+| `x`                        | `200`  |
+| _(valid admin token)_      | `200`  |
+
+There is no presence check left to defeat, and no `401` advertising one. The endpoint now serves the same anonymized dates as `GET /api/report/room/{id}`, which is public by design. A guard that sends an invalid token still gets `200`, so it would pass on a behaviour this report does not describe: the false green [target-differences.md](../target-differences.md#why-the-defect-guards-are-live-only) warns about. The guard therefore runs only where `authz.bookingSummary` holds, meaning a request without a token is refused, and that is neither target today. Where it runs, it accepts any `4xx` rather than `401` alone.
+
+The report stays open: the endpoint still accepts any token, and whether it should require one is for the platform to decide.

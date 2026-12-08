@@ -15,6 +15,15 @@ export const DEFECT_REPORTS = [
 
 export type DefectReport = (typeof DEFECT_REPORTS)[number]
 
+export const FIXED_DEFECT_REPORTS = [
+  'BUG-001',
+  'BUG-007',
+] as const satisfies readonly DefectReport[]
+
+export type FixedDefectReport = (typeof FIXED_DEFECT_REPORTS)[number]
+
+export type OpenDefectReport = Exclude<DefectReport, FixedDefectReport>
+
 export type DefectVerdict = 'present' | 'fixed'
 
 const isAssertionFailure = (error: unknown): boolean =>

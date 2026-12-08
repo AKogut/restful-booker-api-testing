@@ -122,7 +122,8 @@ describe('message service @smoke', () => {
       return message.getById(id)
     },
     expectCorrect: (response) => {
-      expect(response.status).toBe(401)
+      expect(response.status).toBeGreaterThanOrEqual(400)
+      expect(response.status).toBeLessThan(500)
     },
   })
 })
