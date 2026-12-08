@@ -16,7 +16,7 @@ Production-grade API test automation framework for the [Restful Booker Platform]
 
 > **Status:** feature-complete. All eleven milestones (M0–M10) are closed; the [project board](https://github.com/users/AKogut/projects/15) records how it was built. Ongoing work is upkeep — Dependabot updates and the nightly monitoring jobs.
 >
-> **Hosted demo:** after its October 2026 outage ([#162](https://github.com/AKogut/restful-booker-api-testing/issues/162)), the hosted platform came back on 27 November 2026 answering like the published images. Both targets now share one set of expectations. The defect guards were skipped on both until 8 December 2026, when every report was rechecked against live: the guards run there again, and BUG-001 and BUG-007, which no longer reproduce, are kept as regression tests — see [docs/target-differences.md](docs/target-differences.md#since-27-november-2026).
+> **Hosted demo:** after its October 2026 outage ([#162](https://github.com/AKogut/restful-booker-api-testing/issues/162)), the hosted platform came back on 27 November 2026 answering like the published images. Both targets now share one set of expectations. The defect guards were skipped on both until 8 December 2026, when every report was rechecked against live: the guards run there again, BUG-001 and BUG-007, which no longer reproduce, are kept as regression tests, and BUG-008 is superseded by BUG-013, because the booking summary now asks for no token at all — see [docs/target-differences.md](docs/target-differences.md#since-27-november-2026).
 
 ## What it demonstrates
 
@@ -25,7 +25,7 @@ A single framework covering a microservices API from several angles, each earnin
 - **Layered client** — typed `HttpClient` over Axios with a fluent request builder, a redacting exchange logger (the file log carries no bodies or headers; the opt-in console log redacts credentials), bounded retry on transient failures, and a readiness gate for the cold-starting shared demo.
 - **Nine test layers** — unit, smoke, schema/contract, negative, data-driven, property-based (fast-check), security (OWASP-oriented), consumer contracts (Pact, verified against running providers), and performance (k6 with enforced budgets).
 - **Two targets, one suite** — the hosted platform and a dockerized RBP that ran _different versions of the same API_ until November 2026; every difference is declared in one profile rather than papered over, and a nightly job watches the two for drift.
-- **Defects as executable records** — twelve platform bugs, each a written report paired with a test: a `guardsDefect` guard that stays green while the bug exists and fails the moment it is fixed _or_ the request stops completing, and, once the platform fixes one, a `guardsFix` regression test that keeps it fixed.
+- **Defects as executable records** — thirteen platform bugs, each a written report, and all but one superseded report paired with a test: a `guardsDefect` guard that stays green while the bug exists and fails the moment it is fixed _or_ the request stops completing, and, once the platform fixes one, a `guardsFix` regression test that keeps it fixed.
 - **CI that gates and CI that monitors** — pull requests are gated on static checks, unit, Pact and the full live suite with coverage thresholds; four staggered nightly jobs (live, drift, ZAP, k6) report against the moving target and publish artifacts.
 
 The design decisions, and several corrected mistakes, are written up in [`docs/`](docs/).
@@ -332,11 +332,11 @@ guardsDefect('BUG-002', 'returns 404 for a deleted room', {
 
 `guardsDefect` classifies the outcome rather than inverting it: a failed assertion in `expectCorrect` means the defect still reproduces, a clean pass means it is fixed (and names the report to close), and **a failed setup step, a timeout or any other error fails the test**. Its predecessor, `it.fails`, accepted any failure at all — so a request that never completed looked exactly like a defect still present. That cost three false greens before it was replaced ([why](docs/test-strategy.md#why-not-itfails)).
 
-Each guard is paired with a written report in [docs/bug-reports/](docs/bug-reports/). When a guard reports a fix, the report is marked fixed and the guard becomes a `guardsFix` regression test with the same expectation. Twelve reports: ten open with a guard each, two fixed with a regression test each, and a unit test asserting that parity in every direction.
+Each guard is paired with a written report in [docs/bug-reports/](docs/bug-reports/). When a guard reports a fix, the report is marked fixed and the guard becomes a `guardsFix` regression test with the same expectation. When a defect turns into a different one, a new report takes over the guard, and the old one is marked superseded and names it. Thirteen reports: ten open with a guard each, two fixed with a regression test each, one superseded by the report that replaced it, and a unit test asserting that parity in every direction.
 
 ## Defects Found
 
-Twelve confirmed platform defects, each with reproduction steps, evidence and a guarding test. BUG-001 and BUG-007 no longer reproduce on live since 27 November 2026, confirmed on 8 December 2026, and their guards are now regression tests:
+Thirteen confirmed platform defects, each with reproduction steps and evidence, and the ten open ones with a guarding test. BUG-001 and BUG-007 no longer reproduce on live since 27 November 2026, confirmed on 8 December 2026, and their guards are now regression tests. BUG-008 is superseded by BUG-013: since 27 November 2026 the booking summary asks for no token at all, so no check is left for any token to pass:
 
 | ID                                                                    | Defect                                                     | Severity |
 | --------------------------------------------------------------------- | ---------------------------------------------------------- | -------- |
@@ -352,6 +352,7 @@ Twelve confirmed platform defects, each with reproduction steps, evidence and a 
 | [BUG-010](docs/bug-reports/BUG-010-infrastructure-headers-leak.md)    | Responses leak infrastructure details in headers           | Minor    |
 | [BUG-011](docs/bug-reports/BUG-011-missing-security-headers.md)       | API responses carry no standard security headers           | Minor    |
 | [BUG-012](docs/bug-reports/BUG-012-oversized-input-returns-500.md)    | Oversized string input returns 500 instead of 400          | Minor    |
+| [BUG-013](docs/bug-reports/BUG-013-summary-needs-no-auth.md)          | Booking summary needs no authentication                    | Minor    |
 
 ## Reporting
 
@@ -369,7 +370,7 @@ History across runs is public on [Flakemetry](https://akogut.github.io/flakemetr
 - [Contract Testing](docs/contract-testing.md) — Pact consumer contracts, provider verification, and who the consumer is
 - [Security Scan](docs/security-scan.md) — OWASP ZAP baseline in CI, and how it complements the security suite
 - [Performance](perf/README.md) — k6 smoke-load harness, budgets, and why load is its own layer
-- [Bug Reports](docs/bug-reports/) — twelve defects with evidence and guarding tests, two of them fixed
+- [Bug Reports](docs/bug-reports/) — thirteen defects with evidence and guarding tests, two of them fixed and one superseded
 
 ## Contributing
 

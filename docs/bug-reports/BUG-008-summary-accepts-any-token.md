@@ -1,14 +1,14 @@
 # BUG-008: Booking summary accepts any non-empty token
 
-| Field         | Value                                                                                                                   |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Severity      | Major                                                                                                                   |
-| Priority      | High                                                                                                                    |
-| Status        | Open                                                                                                                    |
-| Service       | booking                                                                                                                 |
-| Endpoint      | `GET /api/booking/summary?roomid={id}`                                                                                  |
-| Environment   | https://automationintesting.online (live), 2026-07-20                                                                   |
-| Covering test | `tests/negative/authorization.test.ts` → `guardsDefect('BUG-008', 'rejects booking.summary carrying an invalid token')` |
+| Field         | Value                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------- |
+| Severity      | Major                                                                                 |
+| Priority      | High                                                                                  |
+| Status        | Superseded by [BUG-013](BUG-013-summary-needs-no-auth.md) on 2026-12-08               |
+| Service       | booking                                                                               |
+| Endpoint      | `GET /api/booking/summary?roomid={id}`                                                |
+| Environment   | https://automationintesting.online (live), 2026-07-20                                 |
+| Covering test | None since 2026-12-08: the guard was retired, and BUG-013's guard covers the endpoint |
 
 ## Summary
 
@@ -79,7 +79,7 @@ Guarded by a `guardsDefect` test asserting `401`. The suite passes while the def
 
 ## Rechecked on 2026-12-08
 
-No longer reproduces as described, and the guard is skipped. Since 2026-11-27, when the hosted platform came back answering like the published images, live serves this endpoint without any token, as the images always did ([target-differences.md](../target-differences.md#why-the-defect-guards-are-live-only)). The exchange log of [CI run 45964499966](https://github.com/AKogut/restful-booker-api-testing/actions/runs/45964499966) has it answering `200` to a request without a token on 2026-11-27. On 2026-12-08:
+No longer reproduces as described. Since 2026-11-27, when the hosted platform came back answering like the published images, live serves this endpoint without any token, as the images always did ([target-differences.md](../target-differences.md#why-the-defect-guards-are-live-only)). The exchange log of [CI run 45964499966](https://github.com/AKogut/restful-booker-api-testing/actions/runs/45964499966) has it answering `200` to a request without a token on 2026-11-27. On 2026-12-08:
 
 | Token sent                 | Status |
 | -------------------------- | ------ |
@@ -89,6 +89,14 @@ No longer reproduces as described, and the guard is skipped. Since 2026-11-27, w
 | `x`                        | `200`  |
 | _(valid admin token)_      | `200`  |
 
-There is no presence check left to defeat, and no `401` advertising one. The endpoint now serves the same anonymized dates as `GET /api/report/room/{id}`, which is public by design. A guard that sends an invalid token still gets `200`, so it would pass on a behaviour this report does not describe: the false green [target-differences.md](../target-differences.md#why-the-defect-guards-are-live-only) warns about. The guard therefore runs only where `authz.bookingSummary` holds, meaning a request without a token is refused, and that is neither target today. Where it runs, it accepts any `4xx` rather than `401` alone.
+There is no presence check left to defeat, and no `401` advertising one. The endpoint now serves the same anonymized dates as `GET /api/report/room/{id}`, which is public by design. A guard that sends an invalid token still gets `200`, so it would pass on a behaviour this report does not describe: the false green [target-differences.md](../target-differences.md#why-the-defect-guards-are-live-only) warns about.
 
-The report stays open: the endpoint still accepts any token, and whether it should require one is for the platform to decide.
+## Superseded on 2026-12-08
+
+What live does now is a different defect, recorded as [BUG-013](BUG-013-summary-needs-no-auth.md): the booking summary needs no authentication at all. This report is not marked fixed, because the endpoint did not start validating tokens; it stopped asking for one. It is kept as the record of the presence-only check, with its evidence.
+
+Its guard sent an invalid token and was gated on `authz.bookingSummary`, so it was skipped on both targets. It is retired. BUG-013's guard sends no token and runs on live in its place.
+
+The case for Major above rested on the misleading `401` and on a presence-only check that could be copied to other endpoints. Both went with the check, and BUG-013 is rated on what is left.
+
+If live brings back only a presence check, BUG-013's guard reports a fix while an invalid token is still accepted. This report is then reopened with a guard of its own, rather than the endpoint counted as fixed.

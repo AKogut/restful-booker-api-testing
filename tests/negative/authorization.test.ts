@@ -6,7 +6,7 @@ import { getConfig } from '@config/app-config'
 import { expectedStatus, supports, type StatusKey } from '@profiles/target-profile'
 import { createServicesWithoutRetry } from '@services/service-factory'
 import { guardsDefect, guardsFix } from '../support/defect-guard'
-import { describeWhenSupported, itWhenSupported } from '../support/target'
+import { itWhenSupported } from '../support/target'
 
 const config = getConfig()
 const { auth, room, booking, message, branding, report } = createServicesWithoutRetry(config)
@@ -71,6 +71,14 @@ describe('authorization matrix @negative', () => {
     expect(response.status).toBe(expectedStatus('authz.missingToken'))
   })
 
+  guardsDefect('BUG-013', 'protects the booking summary from anonymous reads', {
+    reproduce: () => booking.summary(ANY_ID),
+    expectCorrect: (response) => {
+      expect(response.status).toBeGreaterThanOrEqual(400)
+      expect(response.status).toBeLessThan(500)
+    },
+  })
+
   it('leaves the anonymized per-room availability report public', async () => {
     const response = await report.getByRoom(ANY_ID)
 
@@ -115,14 +123,4 @@ describe('invalid token handling @negative', () => {
     },
     PATIENT_TIMEOUT_MS,
   )
-
-  describeWhenSupported('authz.bookingSummary')('where booking.summary requires a token', () => {
-    guardsDefect('BUG-008', 'rejects booking.summary carrying an invalid token', {
-      reproduce: () => booking.summary(ANY_ID, INVALID_TOKEN),
-      expectCorrect: (response) => {
-        expect(response.status).toBeGreaterThanOrEqual(400)
-        expect(response.status).toBeLessThan(500)
-      },
-    })
-  })
 })

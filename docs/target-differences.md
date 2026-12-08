@@ -15,22 +15,23 @@ The hosted platform came back from its [October outage](https://github.com/AKogu
 
 From 27 November to 8 December 2026 `defects.documented` was off on live as well, and every defect guard was skipped on both targets. On 8 December 2026 each report was checked against live again, and the guards run there once more:
 
-| Report  | Live on 8 December 2026                                            | Test                                               |
-| ------- | ------------------------------------------------------------------ | -------------------------------------------------- |
-| BUG-001 | Fixed: a logged-out token is refused with `403`                    | Regression test, gated on `defects.fixed`          |
-| BUG-002 | Reproduces                                                         | Guard                                              |
-| BUG-003 | Reproduces; every validation error now leaks, not only an update's | Guard                                              |
-| BUG-004 | Reproduces                                                         | Guard, now accepting any `4xx`                     |
-| BUG-005 | Reproduces                                                         | Guard                                              |
-| BUG-006 | Reproduces                                                         | Guard                                              |
-| BUG-007 | Fixed: an invalid token gets `403`, as a missing one does          | Regression tests, gated on `defects.fixed`         |
-| BUG-008 | Changed: the endpoint needs no token at all                        | Guard, skipped while `authz.bookingSummary` is off |
-| BUG-009 | The `500` reproduces; the ~31 s stall does not                     | Guard, now accepting any `4xx`                     |
-| BUG-010 | Reproduces                                                         | Guard                                              |
-| BUG-011 | Reproduces                                                         | Guard                                              |
-| BUG-012 | Reproduces, in about 50 ms rather than up to 31 s                  | Guard                                              |
+| Report  | Live on 8 December 2026                                            | Test                                        |
+| ------- | ------------------------------------------------------------------ | ------------------------------------------- |
+| BUG-001 | Fixed: a logged-out token is refused with `403`                    | Regression test, gated on `defects.fixed`   |
+| BUG-002 | Reproduces                                                         | Guard                                       |
+| BUG-003 | Reproduces; every validation error now leaks, not only an update's | Guard                                       |
+| BUG-004 | Reproduces                                                         | Guard, now accepting any `4xx`              |
+| BUG-005 | Reproduces                                                         | Guard                                       |
+| BUG-006 | Reproduces                                                         | Guard                                       |
+| BUG-007 | Fixed: an invalid token gets `403`, as a missing one does          | Regression tests, gated on `defects.fixed`  |
+| BUG-008 | Changed: the endpoint needs no token at all                        | Superseded by BUG-013; its guard is retired |
+| BUG-009 | The `500` reproduces; the ~31 s stall does not                     | Guard, now accepting any `4xx`              |
+| BUG-010 | Reproduces                                                         | Guard                                       |
+| BUG-011 | Reproduces                                                         | Guard                                       |
+| BUG-012 | Reproduces, in about 50 ms rather than up to 31 s                  | Guard                                       |
+| BUG-013 | Found: the booking summary answers without a token                 | Guard, accepting any `4xx`                  |
 
-Each report ends with a dated note and its evidence. Two guards had turned into false greens. The BUG-007 guards expected `401`, live's old answer to a missing token, so they kept passing on the `403` that replaced the `500`. The BUG-008 guard passed on a `200` that no longer comes from a presence-only check, because the endpoint now has no check at all. The guards that expected `401` for a refusal (BUG-004, BUG-008 and BUG-009) now accept any `4xx`, so a fix that answers with live's new statuses is noticed.
+Each report ends with a dated note and its evidence. Two guards had turned into false greens. The BUG-007 guards expected `401`, live's old answer to a missing token, so they kept passing on the `403` that replaced the `500`. The BUG-008 guard passed on a `200` that no longer comes from a presence-only check, because the endpoint now has no check at all. That is a different defect, so it has a report of its own, BUG-013, whose guard sends no token, and BUG-008 is superseded by it. The guards that expected `401` for a refusal (BUG-004 and BUG-009) now accept any `4xx`, as BUG-013's does, so a fix that answers with live's new statuses is noticed.
 
 Both capabilities stay off for `local`. BUG-010 and BUG-011 describe the deployment, and the images send none of live's infrastructure headers ([security-scan.md](security-scan.md)), so those guards would fail there. No other guard, and neither fix, has been checked against the images.
 
@@ -88,7 +89,7 @@ Two of them are notably **not** reproducible locally, which is itself informativ
 - [BUG-003](bug-reports/BUG-003-booking-update-leaks-internals.md) — live leaks internals only on booking update. **Locally every validation error leaks them**, including the full `org.springframework…` stack and `SQLException` text. Live has partially fixed what the public version does everywhere. This is exactly why `errors.sanitized` is a live-only capability: the security suite's "no internals in a validation error" assertion holds on live and would fail on local, so it runs only where it is true.
 - [BUG-008](bug-reports/BUG-008-summary-accepts-any-token.md) — locally `booking.summary` has no authentication at all, so there is no presence-only check to defeat.
 
-Since 27 November 2026 live does both of these the way the images do, checked again on 8 December 2026. Every validation error leaks the internals, which is why `errors.sanitized` is off on live too. `booking.summary` answers without any token, so the BUG-008 guard also needs `authz.bookingSummary`: an invalid token gets `200` there because nothing is checked, and a guard passing on that would be the false green described above.
+Since 27 November 2026 live does both of these the way the images do, checked again on 8 December 2026. Every validation error leaks the internals, which is why `errors.sanitized` is off on live too. `booking.summary` answers without any token, which [BUG-013](bug-reports/BUG-013-summary-needs-no-auth.md) records. An invalid token gets `200` there because nothing is checked, so the BUG-008 guard, which sent one, would pass on the false green described above. BUG-008 is superseded by BUG-013 and its guard is retired.
 
 ## Response shape differences
 
