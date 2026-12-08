@@ -30,6 +30,7 @@ From 27 November to 8 December 2026 `defects.documented` was off on live as well
 | BUG-011 | Reproduces                                                         | Guard                                       |
 | BUG-012 | Reproduces, in about 50 ms rather than up to 31 s                  | Guard                                       |
 | BUG-013 | Found: the booking summary answers without a token                 | Guard, accepting any `4xx`                  |
+| BUG-014 | Found: the booking summary answers `roomid=abc` with `500`         | Guard, accepting any `4xx`                  |
 
 Each report ends with a dated note and its evidence. Two guards had turned into false greens. The BUG-007 guards expected `401`, live's old answer to a missing token, so they kept passing on the `403` that replaced the `500`. The BUG-008 guard passed on a `200` that no longer comes from a presence-only check, because the endpoint now has no check at all. That is a different defect, so it has a report of its own, BUG-013, whose guard sends no token, and BUG-008 is superseded by it. The guards that expected `401` for a refusal (BUG-004 and BUG-009) now accept any `4xx`, as BUG-013's does, so a fix that answers with live's new statuses is noticed.
 

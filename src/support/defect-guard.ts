@@ -12,6 +12,7 @@ export const DEFECT_REPORTS = [
   'BUG-011',
   'BUG-012',
   'BUG-013',
+  'BUG-014',
 ] as const
 
 export type DefectReport = (typeof DEFECT_REPORTS)[number]
