@@ -46,7 +46,7 @@ The smoke **writes** rooms and bookings, so run it only against a disposable ins
 
 ## In CI
 
-[`.github/workflows/perf.yml`](../.github/workflows/perf.yml) runs the smoke **nightly at 05:00 UTC** (after the local-target, report and ZAP jobs, so the dockerized jobs never contend for ports) and on demand. It brings the stack up, runs k6, publishes `perf-summary.json` as an artifact, and fails the run if any budget was breached — so a latency or error-rate regression surfaces in the run status. It is not a pull-request gate: load figures vary run to run and the dockerized target is a different version from live, so this is a monitoring signal, not a merge blocker.
+[`.github/workflows/perf.yml`](../.github/workflows/perf.yml) runs the smoke **nightly at 05:00 UTC** (after the local-target, report and ZAP jobs, so the dockerized jobs never contend for ports) and on demand. It brings the stack up, runs k6, publishes `perf-summary.json` as an artifact, and fails the run if any budget was breached — so a latency or error-rate regression surfaces in the run status. It is not a pull-request gate: load figures vary run to run and the dockerized target is not the deployed platform, so this is a monitoring signal, not a merge blocker.
 
 ## Why k6 and not the Vitest client
 
