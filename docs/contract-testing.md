@@ -69,7 +69,7 @@ The same mechanism carries the session: `fromProviderState('token=${token}', …
 
 ## Which target the contracts describe
 
-Live and the containers are [different versions of the same API](target-differences.md), so a single pact cannot describe both. The contracts describe the **dockerized** provider, and every status in them comes from the same profile the rest of the suite uses:
+Live and the containers were [different versions of the same API](target-differences.md) until November 2026, so a single pact could not describe both. The contracts describe the **dockerized** provider, and every status in them comes from the same profile the rest of the suite uses:
 
 ```ts
 expectedStatus('auth.rejected', CONTRACT_TARGET) // CONTRACT_TARGET = 'local'
@@ -79,7 +79,7 @@ Nothing is hard-coded twice. Change a status in `src/profiles/target-profile.ts`
 
 ### The drift is measurable, not just documented
 
-Verifying the `rbp-auth` pact against the hosted platform fails, and it fails on exactly the differences recorded in [target-differences.md](target-differences.md):
+Until the hosted platform's October 2026 outage, verifying the `rbp-auth` pact against it failed, and it failed on exactly the differences recorded in [target-differences.md](target-differences.md):
 
 ```
 1) a login with an incorrect password
@@ -88,7 +88,7 @@ Verifying the `rbp-auth` pact against the hosted platform fails, and it fails on
      includes header 'set-cookie' — expected 'token=…; Path=/' but was ''
 ```
 
-The first is the `auth.rejected` row of the status table. The second is the `auth.tokenInBody` capability: live returns the token in a JSON body, the containers set a cookie. The prose table and the contract agree, and the contract is the one a machine can check.
+The first is the `auth.rejected` row of the status table. The second is the `auth.tokenInBody` capability: live returned the token in a JSON body, the containers set a cookie. The prose table and the contract agree, and the contract is the one a machine can check.
 
 That run also reported a third failure — `validate` answering `403` — which is **not** evidence of drift: the throwaway state handler used for the experiment returned a fabricated token, so live was right to reject it.
 
