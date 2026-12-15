@@ -7,7 +7,7 @@ import type { AuthToken } from '@models/auth'
 import type { ErrorResponse } from '@models/common'
 import { createdBooking } from '@support/bookings'
 import { CreatedResources } from '@support/created-resources'
-import { clearRegistry, readRegistry } from '@support/run-registry'
+import { clearRegistry, readRegistry, registryPath } from '@support/run-registry'
 import { extractToken } from '@support/session'
 import { validationMessages } from '@support/validation'
 
@@ -103,6 +103,10 @@ describe('validationMessages', () => {
 })
 
 describe('CreatedResources', () => {
+  it('starts without the registry of a live run, so its made-up ids never reach the sweep', () => {
+    expect(registryPath()).toBeUndefined()
+  })
+
   it('hands back everything it was given', () => {
     const ledger = new CreatedResources('booking')
 

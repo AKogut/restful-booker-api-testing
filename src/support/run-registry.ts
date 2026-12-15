@@ -19,6 +19,10 @@ const isTrackedKind = (value: unknown): value is TrackedKind =>
 
 export const registryPath = (): string | undefined => process.env[REGISTRY_ENV]
 
+export const detachRegistry = (): void => {
+  delete process.env[REGISTRY_ENV]
+}
+
 const append = (event: TrackedResource & { released?: true }): void => {
   const path = registryPath()
   if (path === undefined) {
