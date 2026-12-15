@@ -151,6 +151,8 @@ Every suite still deletes what it created in `afterAll`; that is the fast path a
 
 Every delete the platform confirms appends a release marker for that resource, so the registry holds only what is still outstanding. Teardown therefore sends a `DELETE` only for resources a suite failed to clean up — not a second one for everything the suites already removed — and deletes the run's temporary directory with the file.
 
+The offline layers, `tests/unit` and `tests/pact`, run detached from the registry. Their ids come from fakes and mocks, so on the live platform the same number belongs to somebody else's resource, and the sweep must never see it.
+
 Teardown is silent when the suites cleaned up after themselves, and reports only what it actually removed:
 
 ```

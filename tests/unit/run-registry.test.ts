@@ -2,7 +2,15 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { clearRegistry, parseRegistry, readRegistry, release, track } from '@support/run-registry'
+import {
+  clearRegistry,
+  detachRegistry,
+  parseRegistry,
+  readRegistry,
+  registryPath,
+  release,
+  track,
+} from '@support/run-registry'
 
 let path: string
 
@@ -30,6 +38,18 @@ describe('track', () => {
 
     expect(() => track('room', 1)).not.toThrow()
     expect(readFileSync(path, 'utf8')).toBe('')
+  })
+})
+
+describe('detachRegistry', () => {
+  it('keeps later resources out of the run registry', () => {
+    track('room', 1)
+
+    detachRegistry()
+    track('room', 2)
+
+    expect(registryPath()).toBeUndefined()
+    expect(readRegistry(path)).toEqual([{ kind: 'room', id: 1 }])
   })
 })
 

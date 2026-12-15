@@ -3,6 +3,7 @@ import { getConfig } from '@config/app-config'
 import { createServices } from '@services/service-factory'
 import { PlatformResetDetector } from '@support/platform-reset'
 import { recordResetRetry, resetDatabases } from '@support/reset-retries'
+import { detachRegistry } from '@support/run-registry'
 import { reestablishFixtures } from './fixtures'
 import { sharedToken } from './session'
 
@@ -14,13 +15,22 @@ const NOT_RETRIED_WITHOUT_RESET =
 const NOT_RETRIED_OFFLINE =
   'Not retried: this file does not run against the live platform, so the failure above is the result'
 
+const isOffline = (testPath: string | undefined): boolean =>
+  testPath !== undefined && OFFLINE_LAYERS.some((layer) => testPath.includes(layer))
+
 const detectsResets = (testPath: string | undefined): boolean =>
   process.env.HEALTHCHECK === '1' &&
   testPath !== undefined &&
-  !OFFLINE_LAYERS.some((layer) => testPath.includes(layer)) &&
+  !isOffline(testPath) &&
   getConfig().mode === 'live'
 
 let detector: PlatformResetDetector | undefined
+
+beforeAll(() => {
+  if (isOffline(expect.getState().testPath)) {
+    detachRegistry()
+  }
+})
 
 beforeAll(async () => {
   if (!detectsResets(expect.getState().testPath)) {
