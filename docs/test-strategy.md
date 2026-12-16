@@ -238,6 +238,8 @@ Static checks and unit tests run in parallel and gate the live job, so a broken 
 
 Allure results are produced when `ALLURE=1`, rendered to HTML and published to [GitHub Pages](https://akogut.github.io/restful-booker-api-testing/). JUnit XML is emitted in CI for machine consumption. The report is published even when the suite is red — the workflow then fails explicitly, so triage material exists for every failure. During an outage of the hosted platform the report comes from the dockerized run, and its Environment section says so.
 
+The nightly `Report` run also posts one message to Discord with `flakemetry discord`, read from the same reporter file CI keeps as an artifact, and it names the target that was tested. A run in which no test ran is posted as a failure, so a night the readiness gate stopped does not pass for a quiet one. The message cannot fail the run or hold up the published report. `Local Target` posts nothing: its result is drift between the targets, not the health of the platform.
+
 The `Report` workflow builds and uploads the report in one job and deploys it to Pages from a second, which is also the one that fails the run when the suite was red. `deploy-pages` lists the run's artifacts as soon as it starts, and an artifact uploaded a moment earlier in the same job was sometimes not listed yet, so the deploy failed while the suite had passed ([#220](https://github.com/AKogut/restful-booker-api-testing/pull/220)). Uploading a whole job earlier settles that, and a failed deploy can now be retried on its own without uploading a second `github-pages` artifact.
 
 ## Performance
