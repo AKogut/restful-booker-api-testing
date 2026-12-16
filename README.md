@@ -362,6 +362,7 @@ History across runs is public on [Flakemetry](https://akogut.github.io/flakemetr
 - **JUnit** XML is written on every CI run; `Tests & coverage` in the [CI workflow](.github/workflows/ci.yml), the [Report workflow](.github/workflows/report.yml) and the [Local Target workflow](.github/workflows/local-target.yml) publish it as an artifact.
 - **Allure** results are generated with `npm run test:report`; `npm run allure:generate` renders the HTML report (`npm run allure:open` to view it locally).
 - The [Report workflow](.github/workflows/report.yml) runs the full suite, builds the Allure report and publishes it to **[GitHub Pages](https://akogut.github.io/restful-booker-api-testing/)** on every `main` build and on a nightly schedule (03:00 UTC), so the live report always reflects the latest run. While the hosted platform is down, that run tests the dockerized platform, and the report's Environment section says so.
+- **Discord** gets one message about each nightly run of that workflow: the result, the failed tests grouped by error, the flaky ones, and links to the run and the history. It needs a webhook URL in the repository secret `FLAKEMETRY_DISCORD_WEBHOOK`; without it nothing is posted and the run is unaffected.
 
 ## Documentation
 
