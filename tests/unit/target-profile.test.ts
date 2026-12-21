@@ -29,6 +29,11 @@ describe('supports', () => {
     expect(supports('defects.documented', 'local')).toBe(false)
   })
 
+  it('guards the defects seen only on the images on local only', () => {
+    expect(supports('defects.documentedLocally', 'live')).toBe(false)
+    expect(supports('defects.documentedLocally', 'local')).toBe(true)
+  })
+
   it('checks the fixed defects on live only, where the fixes were confirmed', () => {
     expect(supports('defects.fixed', 'live')).toBe(true)
     expect(supports('defects.fixed', 'local')).toBe(false)

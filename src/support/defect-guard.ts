@@ -13,6 +13,7 @@ export const DEFECT_REPORTS = [
   'BUG-012',
   'BUG-013',
   'BUG-014',
+  'BUG-015',
 ] as const
 
 export type DefectReport = (typeof DEFECT_REPORTS)[number]
@@ -29,6 +30,11 @@ export const SUPERSEDED_DEFECT_REPORTS = {
 } as const satisfies Partial<Record<DefectReport, DefectReport>>
 
 export type SupersededDefectReport = keyof typeof SUPERSEDED_DEFECT_REPORTS
+
+export const LOCAL_DEFECT_REPORTS = ['BUG-015'] as const satisfies readonly DefectReport[]
+
+export const reproducesOnlyLocally = (report: DefectReport): boolean =>
+  (LOCAL_DEFECT_REPORTS as readonly DefectReport[]).includes(report)
 
 export type OpenDefectReport = Exclude<DefectReport, FixedDefectReport | SupersededDefectReport>
 

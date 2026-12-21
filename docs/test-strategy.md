@@ -54,7 +54,7 @@ Every confirmed platform defect gets:
 1. a report in [`docs/bug-reports/`](bug-reports/) with repro steps, evidence, impact and severity,
 2. a `guardsDefect` test that encodes the **expected correct behaviour**.
 
-This keeps defects visible instead of silently accommodated, and makes a platform fix surface immediately as a failing test rather than going unnoticed. Every guard is gated on `defects.documented` and runs only against the target whose behaviour it documents — including the header findings (BUG-010, BUG-011), which are specific to the deployment. After the hosted platform came back on 27 November 2026 answering like the published images, every guard was skipped until 8 December 2026, when each report was checked against live again and the guards went back on there ([target-differences.md](target-differences.md#since-27-november-2026)).
+This keeps defects visible instead of silently accommodated, and makes a platform fix surface immediately as a failing test rather than going unnoticed. Every guard runs only against the target whose behaviour it documents. `defects.documented` switches on the guards of defects found on live, including the header findings (BUG-010, BUG-011), which are specific to the deployment, and `defects.documentedLocally` the guard of BUG-015, which was found on the images. After the hosted platform came back on 27 November 2026 answering like the published images, every guard was skipped until 8 December 2026, when each report was checked against live again and the guards went back on there ([target-differences.md](target-differences.md#since-27-november-2026)).
 
 When a guard reports a fix, the report is marked `Fixed` with its dates and the guard becomes a regression test. `guardsFix` keeps the same expectation as an ordinary assertion, gated on `defects.fixed`, so the fix stays checked on the target where it was confirmed. BUG-001 and BUG-007 went that way on 8 December 2026.
 
@@ -95,7 +95,7 @@ So a timeout is a failure, an unexpected `TypeError` is a failure, and a platfor
 
 Characterisation tests (`expect(status).toBe(500)`) were the other candidate. They fail on a timeout too, but they encode the wrong value as the expectation, and when the platform is fixed the assertion has to be rewritten rather than simply un-guarded. This approach keeps the expectation correct and still fails for the right reasons.
 
-The report id is a required, typed argument, so a guard cannot be written without naming its report, and `guardsDefect` accepts only an open report while `guardsFix` accepts only a fixed one; a superseded report is accepted by neither. A unit test asserts the parity in every direction: every report on disk is declared, every open report is guarded, every fixed report has a regression test, each report's `Status` says which of the three it is, and a superseded report names the report that replaced it.
+The report id is a required, typed argument, so a guard cannot be written without naming its report, and `guardsDefect` accepts only an open report while `guardsFix` accepts only a fixed one; a superseded report is accepted by neither. A unit test asserts the parity in every direction: every report on disk is declared, every open report is guarded, every fixed report has a regression test, each report's `Status` says which of the three it is, its `Environment` names the target its guard runs on, every warning ZAP is told to accept links to an open report, and a superseded report names the report that replaced it.
 
 ### Test timeout must exceed the client timeout
 
@@ -211,7 +211,7 @@ They ran **different versions of the same API** until November 2026, so expectat
 
 ### The local target runs nightly, not on pull requests
 
-21 of the 170 tests skip against `local` — 14 defect-guard instances (the eleven open reports' guards, two of them fanned out over headers), 3 regression tests of fixed defects, and 4 capability-gated assertions. Gating merges on a run with an eighth of its tests switched off would trade a real signal for a fast one. Against `live`, only the 4 capability-gated assertions skip.
+21 of the 171 tests skip against `local` — 14 defect-guard instances (the guards of the eleven open reports found on live, two of them fanned out over headers), 3 regression tests of fixed defects, and 4 capability-gated assertions. Gating merges on a run with an eighth of its tests switched off would trade a real signal for a fast one. Against `live`, only the 4 capability-gated assertions skip, and the guard of BUG-015, which was found on the images.
 
 It is still worth running on a schedule, because its value is orthogonal to the PR gate: it detects the two targets **drifting further apart**, which is otherwise something we would only notice by accident. The `Local Target` workflow brings the stack up nightly, runs every live suite against it sequentially, and publishes its JUnit results under a separate artifact name so the two targets are never conflated. A failure means either the containers regressed or a new divergence appeared — the latter belongs in [target-differences.md](target-differences.md).
 
@@ -225,7 +225,7 @@ It is still worth running on a schedule, because its value is orthogonal to the 
 | Push to `main`           | Full suite + Allure report published to GitHub Pages (against the dockerized target while live is down)                                       |
 | Nightly 02:00 UTC        | Every live suite against the dockerized target — drift detection, not a merge gate                                                            |
 | Nightly 03:00 UTC        | Full suite against live platform (the dockerized target while live is down); report republished; the run fails if the suite was red           |
-| Daily 04:00 UTC          | OWASP ZAP baseline scan against the dockerized platform ([details](security-scan.md))                                                         |
+| Daily 04:00 UTC          | OWASP ZAP baseline scan against the dockerized platform; fails on any alert that is not a known issue ([details](security-scan.md))           |
 | Nightly 05:00 UTC        | k6 smoke load against the dockerized target; fails on a budget breach ([details](../perf/README.md))                                          |
 | Weekly, Sunday 06:00 UTC | Stryker mutation testing of `src/client` and `src/support` against the unit suite; fails below a 75% score ([details](#mutation-testing))     |
 | Manual                   | `Tests (manual)` workflow — any single suite or all together                                                                                  |

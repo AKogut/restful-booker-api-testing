@@ -22,7 +22,7 @@ const numberFrom = (value: string | undefined, fallback: number): number =>
   value === undefined || value.length === 0 ? fallback : Number(value)
 
 export const budgets = {
-  p95Ms: numberFrom(__ENV.PERF_P95_MS, 1000),
+  p95Ms: numberFrom(__ENV.PERF_P95_MS, 100),
   errorRate: numberFrom(__ENV.PERF_ERROR_RATE, 0.01),
   checkRate: numberFrom(__ENV.PERF_CHECK_RATE, 0.99),
 }

@@ -34,9 +34,9 @@ From 27 November to 8 December 2026 `defects.documented` was off on live as well
 
 Each report ends with a dated note and its evidence. Two guards had turned into false greens. The BUG-007 guards expected `401`, live's old answer to a missing token, so they kept passing on the `403` that replaced the `500`. The BUG-008 guard passed on a `200` that no longer comes from a presence-only check, because the endpoint now has no check at all. That is a different defect, so it has a report of its own, BUG-013, whose guard sends no token, and BUG-008 is superseded by it. The guards that expected `401` for a refusal (BUG-004 and BUG-009) now accept any `4xx`, as BUG-013's does, so a fix that answers with live's new statuses is noticed.
 
-Both capabilities stay off for `local`. BUG-010 and BUG-011 describe the deployment, and the images send none of live's infrastructure headers ([security-scan.md](security-scan.md)), so those guards would fail there. No other guard, and neither fix, has been checked against the images.
+Both capabilities stay off for `local`, which has a third one since 21 December 2026. `defects.documentedLocally` runs the guard of [BUG-015](bug-reports/BUG-015-simultaneous-bookings-double-book.md), a defect found on the images: guests who book the same stay at the same moment can both get it. BUG-010 and BUG-011 describe the deployment, and the images send none of live's infrastructure headers ([security-scan.md](security-scan.md)), so those guards would fail there. No other guard of a defect found on live, and neither fix, has been checked against the images.
 
-The `live` columns below record how the hosted platform answered before the outage, which is what the bug reports describe. The two `defects.*` rows are the exception: they hold today's values, and `defects.fixed` was added on 8 December 2026. If live goes back to those answers, restore the other `live` values from these tables.
+The `live` columns below record how the hosted platform answered before the outage, which is what the bug reports describe. The three `defects.*` rows are the exception: they hold today's values. `defects.fixed` was added on 8 December 2026 and `defects.documentedLocally` on 21 December 2026. If live goes back to those answers, restore the other `live` values from these tables.
 
 Live's room listing now also holds rooms without `image` or `description`: room `201` came right after the three seeded rooms, with neither field. `src/schemas/room.schema.ts` and the exported JSON Schemas therefore make both fields optional.
 
@@ -72,18 +72,19 @@ Encoded in `src/profiles/target-profile.ts` as `expectedStatus(key)`.
 
 Encoded as `supports(key)`; suites gate with `itWhenSupported(key)`.
 
-| Key                     | live | local | Effect when unsupported                         |
-| ----------------------- | ---- | ----- | ----------------------------------------------- |
-| `auth.tokenInBody`      | ✅   | ❌    | Body-shape assertion on login is skipped        |
-| `auth.describesOutcome` | ✅   | ❌    | Error/success body assertions are skipped       |
-| `authz.bookingSummary`  | ✅   | ❌    | Booking-summary authorization tests are skipped |
-| `errors.sanitized`      | ✅   | ❌    | Clean-error assertion runs only where it holds  |
-| `defects.documented`    | ✅   | ❌    | Every defect guard is skipped                   |
-| `defects.fixed`         | ✅   | ❌    | Regression tests of fixed defects are skipped   |
+| Key                         | live | local | Effect when unsupported                               |
+| --------------------------- | ---- | ----- | ----------------------------------------------------- |
+| `auth.tokenInBody`          | ✅   | ❌    | Body-shape assertion on login is skipped              |
+| `auth.describesOutcome`     | ✅   | ❌    | Error/success body assertions are skipped             |
+| `authz.bookingSummary`      | ✅   | ❌    | Booking-summary authorization tests are skipped       |
+| `errors.sanitized`          | ✅   | ❌    | Clean-error assertion runs only where it holds        |
+| `defects.documented`        | ✅   | ❌    | Every guard of a defect found on live is skipped      |
+| `defects.documentedLocally` | ❌   | ✅    | The guard of BUG-015, found on the images, is skipped |
+| `defects.fixed`             | ✅   | ❌    | Regression tests of fixed defects are skipped         |
 
 ### Why the defect guards are live-only
 
-Every report in [`bug-reports/`](bug-reports/) was found against live and describes live's behaviour. Running those guards against a different version would assert nothing meaningful — and worse, a guard that passes because _a different bug_ exists is a false green. They are scoped to the target they document.
+Every report in [`bug-reports/`](bug-reports/) except BUG-015 was found against live and describes live's behaviour. Running those guards against a different version would assert nothing meaningful — and worse, a guard that passes because _a different bug_ exists is a false green. They are scoped to the target they document. BUG-015 follows the same rule the other way round: it was found on the images, so its guard runs on `local` only.
 
 Two of them are notably **not** reproducible locally, which is itself informative:
 

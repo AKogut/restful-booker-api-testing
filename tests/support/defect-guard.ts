@@ -3,6 +3,7 @@ import { supports } from '@profiles/target-profile'
 import {
   defectFixedMessage,
   observeDefect,
+  reproducesOnlyLocally,
   type DefectReproduction,
   type FixedDefectReport,
   type OpenDefectReport,
@@ -14,7 +15,11 @@ export const guardsDefect = <Observation>(
   reproduction: DefectReproduction<Observation>,
   timeoutMs?: number,
 ): void => {
-  it.skipIf(!supports('defects.documented'))(
+  const documented = reproducesOnlyLocally(report)
+    ? 'defects.documentedLocally'
+    : 'defects.documented'
+
+  it.skipIf(!supports(documented))(
     `${name} (${report})`,
     async () => {
       if ((await observeDefect(reproduction)) === 'fixed') {
