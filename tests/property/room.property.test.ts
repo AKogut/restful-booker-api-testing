@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { roomFieldsArbitrary } from '@factories/arbitraries'
 import { nextRoomName } from '@factories/room-factory'
