@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { ROOM_FEATURES, ROOM_TYPES } from '@models/room'
 
 export const personNameArbitrary = fc
