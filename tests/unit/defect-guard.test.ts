@@ -9,6 +9,7 @@ import {
   SUPERSEDED_DEFECT_REPORTS,
   defectFixedMessage,
   observeDefect,
+  reproducesOnlyLocally,
 } from '@support/defect-guard'
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
@@ -20,13 +21,16 @@ const reportIdsOnDisk = (): string[] =>
     .flatMap((name) => /^(BUG-\d{3})-/.exec(name)?.slice(1, 2) ?? [])
     .sort()
 
-const recordedStatusLine = (id: string): string | undefined => {
+const recordedField = (id: string, field: string): string | undefined => {
   const file = readdirSync(reportsDir).find((name) => name.startsWith(`${id}-`))
   if (file === undefined) {
     return undefined
   }
-  return /^\| Status\s*\|\s*(.+?)\s*\|$/m.exec(readFileSync(join(reportsDir, file), 'utf8'))?.[1]
+  const row = new RegExp(`^\\| ${field}\\s*\\|\\s*(.+?)\\s*\\|$`, 'm')
+  return row.exec(readFileSync(join(reportsDir, file), 'utf8'))?.[1]
 }
+
+const recordedStatusLine = (id: string): string | undefined => recordedField(id, 'Status')
 
 const recordedStatus = (id: string): string | undefined =>
   /^\w+/.exec(recordedStatusLine(id) ?? '')?.[0]
@@ -41,6 +45,16 @@ const reportIdsCoveredBy = (helper: 'guardsDefect' | 'guardsFix'): string[] => {
   return [...new Set([...sources.matchAll(call)].map(([, id]) => id))]
     .filter((id): id is string => id !== undefined)
     .sort()
+}
+
+interface KnownScanIssue {
+  id: string
+  link: string
+}
+
+const knownScanIssues = (): KnownScanIssue[] => {
+  const file = readFileSync(join(repoRoot, '.zap', 'known-issues.json'), 'utf8')
+  return (JSON.parse(file) as { issues: KnownScanIssue[] }).issues
 }
 
 const isFixed = (id: string): boolean => (FIXED_DEFECT_REPORTS as readonly string[]).includes(id)
@@ -131,6 +145,20 @@ describe('report-to-guard parity', () => {
   it('records the status each report is declared with', () => {
     for (const id of DEFECT_REPORTS) {
       expect(recordedStatus(id), id).toBe(declaredStatus(id))
+    }
+  })
+
+  it('records the target each report was observed on', () => {
+    for (const id of DEFECT_REPORTS) {
+      const target = reproducesOnlyLocally(id) ? '(local)' : '(live)'
+      expect(recordedField(id, 'Environment'), id).toContain(target)
+    }
+  })
+
+  it('accepts a ZAP warning only while the report it links to is open', () => {
+    const open = DEFECT_REPORTS.filter(isOpen) as readonly string[]
+    for (const { id, link } of knownScanIssues()) {
+      expect(open, `ZAP rule ${id}`).toContain(/BUG-\d{3}/.exec(link)?.[0])
     }
   })
 

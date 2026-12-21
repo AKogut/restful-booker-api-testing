@@ -18,11 +18,13 @@ A [k6](https://k6.io) smoke-load harness for the critical booking flows. It answ
 
 Enforced as k6 thresholds, so a breach exits non-zero and fails the run:
 
-| Budget        | Default     | Env override      |
-| ------------- | ----------- | ----------------- |
-| p95 latency   | `< 1000 ms` | `PERF_P95_MS`     |
-| error rate    | `< 1%`      | `PERF_ERROR_RATE` |
-| check success | `> 99%`     | `PERF_CHECK_RATE` |
+| Budget        | Default    | Env override      |
+| ------------- | ---------- | ----------------- |
+| p95 latency   | `< 100 ms` | `PERF_P95_MS`     |
+| error rate    | `< 1%`     | `PERF_ERROR_RATE` |
+| check success | `> 99%`    | `PERF_CHECK_RATE` |
+
+The latency budget is set from measurement. Over the 30 nightly runs up to 21 December 2026 p95 stayed between 18 and 32 ms, so 100 ms leaves three times the slowest night for a noisy runner and still fails on a real slowdown. The first budget, 1000 ms, would have let the platform become thirty times slower unnoticed.
 
 Load shape and target are parameterized too: `PERF_VUS` (peak VUs, default 5), `PERF_RAMP` / `PERF_HOLD` (stage durations), and the target through explicit `AUTH_URL` / `ROOM_URL` / `BOOKING_URL`, which default to the dockerized stack on `localhost`.
 

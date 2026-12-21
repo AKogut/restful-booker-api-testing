@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import type { Booking, BookingPayload } from '@models/booking'
 import type { Room } from '@models/room'
 import { createServices } from '@services/service-factory'
-import { bookingPayload } from '@factories/booking-factory'
+import { bookingPayload, nextStayWindow } from '@factories/booking-factory'
 import { createdBooking } from '@support/bookings'
 import { provisionRoom } from '@support/rooms'
 import { expectedStatus, supports } from '@profiles/target-profile'
@@ -12,6 +12,9 @@ import { CreatedResources } from '@support/created-resources'
 import { establishFixtures } from '../support/fixtures'
 
 const { booking, room } = createServices()
+
+const SIMULTANEOUS_GUESTS = 10
+const MAX_RACES = 200
 
 let token: string
 let testRoom: Room
@@ -25,6 +28,35 @@ const createBooking = async (payload: BookingPayload): Promise<Booking> => {
   }
   createdBookingIds.add(created.bookingid)
   return created
+}
+
+const bookingsSoldInRace = async (): Promise<number> => {
+  const bookingdates = nextStayWindow()
+  const responses = await Promise.all(
+    Array.from({ length: SIMULTANEOUS_GUESTS }, () =>
+      booking.create(bookingPayload(testRoom.roomid, { bookingdates })),
+    ),
+  )
+  const sold = responses.flatMap(({ data }) => createdBooking(data) ?? [])
+  for (const { bookingid } of sold) {
+    createdBookingIds.add(bookingid)
+  }
+
+  const refused = responses.filter(({ status }) => status === 409)
+  if (sold.length === 0 || sold.length + refused.length !== SIMULTANEOUS_GUESTS) {
+    const statuses = responses.map(({ status }) => status).join(', ')
+    throw new Error(`Simultaneous bookings were neither sold nor refused: ${statuses}`)
+  }
+
+  return sold.length
+}
+
+const mostBookingsSoldForOneStay = async (): Promise<number> => {
+  let most = 0
+  for (let race = 0; race < MAX_RACES && most <= 1; race += 1) {
+    most = Math.max(most, await bookingsSoldInRace())
+  }
+  return most
 }
 
 establishFixtures(async () => {
@@ -73,6 +105,13 @@ describe('booking service @smoke', () => {
     if (supports('auth.describesOutcome')) {
       expect(response.data).toEqual({ error: 'Failed to create booking' })
     }
+  })
+
+  guardsDefect('BUG-015', 'sells a stay once when guests book it at the same moment', {
+    reproduce: mostBookingsSoldForOneStay,
+    expectCorrect: (sold) => {
+      expect(sold).toBe(1)
+    },
   })
 
   it('lists bookings for a room when authenticated', async () => {

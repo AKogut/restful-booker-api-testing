@@ -33,10 +33,10 @@ jobs:
             zap-baseline.py \
             -t http://localhost:3001/room/ \
             -c .zap/rules.tsv \
+            -p .zap/known-issues.json \
             -r zap-report/baseline.html \
             -w zap-report/baseline.md \
             -J zap-report/baseline.json \
-            -I \
             && echo "scan_exit=0" >> "$GITHUB_ENV" \
             || echo "scan_exit=$?" >> "$GITHUB_ENV"
 
@@ -48,14 +48,18 @@ jobs:
           path: zap-report/
           if-no-files-found: error
 
-      - name: Fail the run only on FAIL-level alerts
+      - name: Fail the run on any alert that is not a known issue
         run: |
           case "${scan_exit:-0}" in
             0)
-              echo "No FAIL-level alerts. Warnings, if any, are in the report artifact."
+              echo "Nothing new. Known issues are in the report artifact."
               ;;
             1)
               echo "::error::ZAP flagged FAIL-level alerts — download the zap-baseline-report artifact"
+              exit 1
+              ;;
+            2)
+              echo "::error::ZAP raised a warning that .zap/known-issues.json does not list — download the zap-baseline-report artifact"
               exit 1
               ;;
             *)

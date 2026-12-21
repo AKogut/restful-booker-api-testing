@@ -18,6 +18,7 @@ const CAPABILITIES = {
   'authz.bookingSummary': { live: false, local: false },
   'errors.sanitized': { live: false, local: false },
   'defects.documented': { live: true, local: false },
+  'defects.documentedLocally': { live: false, local: true },
   'defects.fixed': { live: true, local: false },
 } satisfies Record<string, ByTarget<boolean>>
 

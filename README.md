@@ -25,7 +25,7 @@ A single framework covering a microservices API from several angles, each earnin
 - **Layered client** — typed `HttpClient` over Axios with a fluent request builder, a redacting exchange logger (the file log carries no bodies or headers; the opt-in console log redacts credentials), bounded retry on transient failures, and a readiness gate for the cold-starting shared demo.
 - **Nine test layers** — unit, smoke, schema/contract, negative, data-driven, property-based (fast-check), security (OWASP-oriented), consumer contracts (Pact, verified against running providers), and performance (k6 with enforced budgets).
 - **Two targets, one suite** — the hosted platform and a dockerized RBP that ran _different versions of the same API_ until November 2026; every difference is declared in one profile rather than papered over, and a nightly job watches the two for drift.
-- **Defects as executable records** — fourteen platform bugs, each a written report, and all but one superseded report paired with a test: a `guardsDefect` guard that stays green while the bug exists and fails the moment it is fixed _or_ the request stops completing, and, once the platform fixes one, a `guardsFix` regression test that keeps it fixed.
+- **Defects as executable records** — fifteen platform bugs, each a written report, and all but one superseded report paired with a test: a `guardsDefect` guard that stays green while the bug exists and fails the moment it is fixed _or_ the request stops completing, and, once the platform fixes one, a `guardsFix` regression test that keeps it fixed.
 - **CI that gates and CI that monitors** — pull requests are gated on static checks, unit, Pact and the full live suite with coverage thresholds; four staggered nightly jobs (live, drift, ZAP, k6) report against the moving target and publish artifacts.
 
 The design decisions, and several corrected mistakes, are written up in [`docs/`](docs/).
@@ -249,7 +249,7 @@ npm run test:local     # run every live suite against the container stack
 npm run docker:down    # stop and remove volumes
 ```
 
-The `local` target runs **nightly in CI**, and on pull requests and for the published report only while the hosted platform is down: 21 of the 170 tests skip against it, so a green run there is not evidence about the deployed platform. Its job is to catch the two targets drifting further apart — see [test-strategy.md](docs/test-strategy.md#the-local-target-runs-nightly-not-on-pull-requests).
+The `local` target runs **nightly in CI**, and on pull requests and for the published report only while the hosted platform is down: 21 of the 171 tests skip against it, so a green run there is not evidence about the deployed platform. Its job is to catch the two targets drifting further apart — see [test-strategy.md](docs/test-strategy.md#the-local-target-runs-nightly-not-on-pull-requests).
 
 The target is selected by `ENV_FILE`; each env file sets `TEST_MODE`, which drives the expectation profile.
 
@@ -332,28 +332,29 @@ guardsDefect('BUG-002', 'returns 404 for a deleted room', {
 
 `guardsDefect` classifies the outcome rather than inverting it: a failed assertion in `expectCorrect` means the defect still reproduces, a clean pass means it is fixed (and names the report to close), and **a failed setup step, a timeout or any other error fails the test**. Its predecessor, `it.fails`, accepted any failure at all — so a request that never completed looked exactly like a defect still present. That cost three false greens before it was replaced ([why](docs/test-strategy.md#why-not-itfails)).
 
-Each guard is paired with a written report in [docs/bug-reports/](docs/bug-reports/). When a guard reports a fix, the report is marked fixed and the guard becomes a `guardsFix` regression test with the same expectation. When a defect turns into a different one, a new report takes over the guard, and the old one is marked superseded and names it. Fourteen reports: eleven open with a guard each, two fixed with a regression test each, one superseded by the report that replaced it, and a unit test asserting that parity in every direction.
+Each guard is paired with a written report in [docs/bug-reports/](docs/bug-reports/). When a guard reports a fix, the report is marked fixed and the guard becomes a `guardsFix` regression test with the same expectation. When a defect turns into a different one, a new report takes over the guard, and the old one is marked superseded and names it. Fifteen reports: twelve open with a guard each, two fixed with a regression test each, one superseded by the report that replaced it, and a unit test asserting that parity in every direction.
 
 ## Defects Found
 
-Fourteen confirmed platform defects, each with reproduction steps and evidence, and the eleven open ones with a guarding test. BUG-001 and BUG-007 no longer reproduce on live since 27 November 2026, confirmed on 8 December 2026, and their guards are now regression tests. BUG-008 is superseded by BUG-013: since 27 November 2026 the booking summary asks for no token at all, so no check is left for any token to pass:
+Fifteen confirmed platform defects, each with reproduction steps and evidence, and the twelve open ones with a guarding test. BUG-001 and BUG-007 no longer reproduce on live since 27 November 2026, confirmed on 8 December 2026, and their guards are now regression tests. BUG-008 is superseded by BUG-013: since 27 November 2026 the booking summary asks for no token at all, so no check is left for any token to pass. BUG-015 was found on the dockerized platform and is guarded there, the others on the hosted one:
 
-| ID                                                                    | Defect                                                     | Severity |
-| --------------------------------------------------------------------- | ---------------------------------------------------------- | -------- |
-| [BUG-001](docs/bug-reports/BUG-001-token-survives-logout.md)          | Auth token remains valid after logout                      | Major    |
-| [BUG-002](docs/bug-reports/BUG-002-deleted-room-returns-500.md)       | Fetching a deleted room returns 500 instead of 404         | Minor    |
-| [BUG-003](docs/bug-reports/BUG-003-booking-update-leaks-internals.md) | Booking update errors leak internal implementation details | Major    |
-| [BUG-004](docs/bug-reports/BUG-004-message-inbox-public.md)           | Message inbox is readable without authentication           | Major    |
-| [BUG-005](docs/bug-reports/BUG-005-booking-nonexistent-room.md)       | A booking can be created for a non-existent room           | Major    |
-| [BUG-006](docs/bug-reports/BUG-006-branding-not-round-trippable.md)   | Branding cannot be round-tripped                           | Minor    |
-| [BUG-007](docs/bug-reports/BUG-007-invalid-token-returns-500.md)      | An invalid token returns 500 instead of 401                | Major    |
-| [BUG-008](docs/bug-reports/BUG-008-summary-accepts-any-token.md)      | Booking summary accepts any non-empty token                | Major    |
-| [BUG-009](docs/bug-reports/BUG-009-report-stalls-on-invalid-token.md) | Report stalls ~31 s before rejecting an invalid token      | Major    |
-| [BUG-010](docs/bug-reports/BUG-010-infrastructure-headers-leak.md)    | Responses leak infrastructure details in headers           | Minor    |
-| [BUG-011](docs/bug-reports/BUG-011-missing-security-headers.md)       | API responses carry no standard security headers           | Minor    |
-| [BUG-012](docs/bug-reports/BUG-012-oversized-input-returns-500.md)    | Oversized string input returns 500 instead of 400          | Minor    |
-| [BUG-013](docs/bug-reports/BUG-013-summary-needs-no-auth.md)          | Booking summary needs no authentication                    | Minor    |
-| [BUG-014](docs/bug-reports/BUG-014-non-numeric-roomid-returns-500.md) | Booking summary returns 500 for a non-numeric roomid       | Minor    |
+| ID                                                                       | Defect                                                       | Severity |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------ | -------- |
+| [BUG-001](docs/bug-reports/BUG-001-token-survives-logout.md)             | Auth token remains valid after logout                        | Major    |
+| [BUG-002](docs/bug-reports/BUG-002-deleted-room-returns-500.md)          | Fetching a deleted room returns 500 instead of 404           | Minor    |
+| [BUG-003](docs/bug-reports/BUG-003-booking-update-leaks-internals.md)    | Booking update errors leak internal implementation details   | Major    |
+| [BUG-004](docs/bug-reports/BUG-004-message-inbox-public.md)              | Message inbox is readable without authentication             | Major    |
+| [BUG-005](docs/bug-reports/BUG-005-booking-nonexistent-room.md)          | A booking can be created for a non-existent room             | Major    |
+| [BUG-006](docs/bug-reports/BUG-006-branding-not-round-trippable.md)      | Branding cannot be round-tripped                             | Minor    |
+| [BUG-007](docs/bug-reports/BUG-007-invalid-token-returns-500.md)         | An invalid token returns 500 instead of 401                  | Major    |
+| [BUG-008](docs/bug-reports/BUG-008-summary-accepts-any-token.md)         | Booking summary accepts any non-empty token                  | Major    |
+| [BUG-009](docs/bug-reports/BUG-009-report-stalls-on-invalid-token.md)    | Report stalls ~31 s before rejecting an invalid token        | Major    |
+| [BUG-010](docs/bug-reports/BUG-010-infrastructure-headers-leak.md)       | Responses leak infrastructure details in headers             | Minor    |
+| [BUG-011](docs/bug-reports/BUG-011-missing-security-headers.md)          | API responses carry no standard security headers             | Minor    |
+| [BUG-012](docs/bug-reports/BUG-012-oversized-input-returns-500.md)       | Oversized string input returns 500 instead of 400            | Minor    |
+| [BUG-013](docs/bug-reports/BUG-013-summary-needs-no-auth.md)             | Booking summary needs no authentication                      | Minor    |
+| [BUG-014](docs/bug-reports/BUG-014-non-numeric-roomid-returns-500.md)    | Booking summary returns 500 for a non-numeric roomid         | Minor    |
+| [BUG-015](docs/bug-reports/BUG-015-simultaneous-bookings-double-book.md) | Guests who book the same stay at the same moment both get it | Major    |
 
 ## Reporting
 
@@ -372,7 +373,7 @@ History across runs is public on [Flakemetry](https://akogut.github.io/flakemetr
 - [Contract Testing](docs/contract-testing.md) — Pact consumer contracts, provider verification, and who the consumer is
 - [Security Scan](docs/security-scan.md) — OWASP ZAP baseline in CI, and how it complements the security suite
 - [Performance](perf/README.md) — k6 smoke-load harness, budgets, and why load is its own layer
-- [Bug Reports](docs/bug-reports/) — fourteen defects with evidence and guarding tests, two of them fixed and one superseded
+- [Bug Reports](docs/bug-reports/) — fifteen defects with evidence and guarding tests, two of them fixed and one superseded
 
 ## Contributing
 
