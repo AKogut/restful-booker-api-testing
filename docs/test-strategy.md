@@ -154,7 +154,7 @@ That is the signature of the live reds that kept appearing after the session rec
 The suite cannot stop the platform from wiping itself, so it makes a wipe provable and recovers from it once:
 
 - **Canaries.** Every live test file plants one room, one booking and one message before its fixtures, and never touches them again. A canary that drops out of its collection listing (`GET /room`, `GET /booking?roomid=`, `GET /message`) proves its database was wiped. A listing that fails or answers anything but `200` proves nothing, and per-id reads are never used.
-- **One proven retry.** Live runs allow one retry per test. Before the retry, the gate checks the canaries. With no canary gone, the retry fails at once with `Not retried: no platform database reset was detected…`, next to the original error, so a genuine failure reads exactly as before. With one gone, the file's fixtures are provisioned again through `establishFixtures()` and the test runs once more.
+- **One proven retry.** Live runs allow one retry per test. Before the retry, the gate checks the canaries. With no canary gone, the retry fails at once with the original error, and `Not retried: no platform database reset was detected…` stands under it as its cause, so a genuine failure reads exactly as before, in the console and in the reports. With one gone, the file's fixtures are provisioned again through `establishFixtures()` and the test runs once more.
 - **Visible.** Every granted retry prints which database was wiped and which test it affected, and the run ends with a summary:
 
   ```

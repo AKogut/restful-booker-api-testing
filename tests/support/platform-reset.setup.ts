@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, expect } from 'vitest'
 import { getConfig } from '@config/app-config'
 import { createServices } from '@services/service-factory'
 import { PlatformResetDetector } from '@support/platform-reset'
+import { repeatFailure } from '@support/repeat-failure'
 import { recordResetRetry, resetDatabases } from '@support/reset-retries'
 import { detachRegistry } from '@support/run-registry'
 import { reestablishFixtures } from './fixtures'
@@ -48,12 +49,13 @@ beforeEach(async ({ task }) => {
   if ((task.result?.retryCount ?? 0) === 0) {
     return
   }
+  const failure = task.result?.errors?.at(-1)
   if (detector === undefined) {
-    throw new Error(NOT_RETRIED_OFFLINE)
+    throw repeatFailure(failure, NOT_RETRIED_OFFLINE)
   }
   const reset = await detector.resetServices()
   if (reset.length === 0) {
-    throw new Error(NOT_RETRIED_WITHOUT_RESET)
+    throw repeatFailure(failure, NOT_RETRIED_WITHOUT_RESET)
   }
   console.warn(
     `The platform reset its ${resetDatabases(reset)} during "${task.name}"; re-provisioned this file's fixtures and retried the test once`,
