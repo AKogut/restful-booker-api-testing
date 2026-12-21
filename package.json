@@ -55,7 +55,7 @@
     "@eslint/js": "^10.0.1",
     "@faker-js/faker": "^10.6.0",
     "@flakemetry/cli": "^1.1.0",
-    "@flakemetry/vitest-reporter": "^1.0.0",
+    "@flakemetry/vitest-reporter": "^1.2.0",
     "@pact-foundation/pact": "^17.1.4",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/typescript-checker": "^10.1.1",
