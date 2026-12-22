@@ -113,7 +113,7 @@ jobs:
             echo 'This run tested the RBP `2.2` images via docker compose, not the deployed platform, and the published report comes from that run. The defect guards and capability-gated assertions that describe live behaviour skip there, so a green run here is weaker evidence than a green run against live. See [test-strategy.md](docs/test-strategy.md#the-local-target-runs-nightly-not-on-pull-requests).'
           } >> "$GITHUB_STEP_SUMMARY"
       - run: npm run allure:generate
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: allure-report
 
