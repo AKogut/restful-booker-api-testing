@@ -3,6 +3,8 @@ dist
 coverage
 allure-results
 allure-report
+flakemetry-report
+flakemetry-history
 test-results
 junit*.xml
 package-lock.json

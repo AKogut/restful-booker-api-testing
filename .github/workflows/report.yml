@@ -21,6 +21,9 @@ jobs:
     name: Test and build Allure report
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
     outputs:
       tests: ${{ steps.tests.outcome }}
     steps:
@@ -113,6 +116,23 @@ jobs:
             echo 'This run tested the RBP `2.2` images via docker compose, not the deployed platform, and the published report comes from that run. The defect guards and capability-gated assertions that describe live behaviour skip there, so a green run here is weaker evidence than a green run against live. See [test-strategy.md](docs/test-strategy.md#the-local-target-runs-nightly-not-on-pull-requests).'
           } >> "$GITHUB_STEP_SUMMARY"
       - run: npm run allure:generate
+      - name: Add the Flakemetry report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET: ${{ steps.target.outputs.name }}
+        run: |
+          gh run list --workflow report.yml --branch main --status completed --limit 14 \
+            --json databaseId --jq '.[].databaseId' |
+            xargs -P 8 -I{} gh run download {} --pattern "junit-report-$TARGET-*" --dir "flakemetry-history/{}" ||
+            echo "::warning::Some earlier runs had no results for the $TARGET target, so the history is shorter."
+          npx --no -- flakemetry report \
+            --title "Restful Booker API" \
+            --suite "Full suite ($TARGET)=flakemetry-run.json" \
+            --history "flakemetry-history/**/flakemetry-run.json" \
+            --output allure-report/flakemetry
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: allure-report

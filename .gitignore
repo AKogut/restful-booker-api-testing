@@ -32,5 +32,7 @@ exchanges*.jsonl
 pacts/
 perf-summary.json
 flakemetry-run.json
+flakemetry-report/
+flakemetry-history/
 reports/
 .stryker-tmp/

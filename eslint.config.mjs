@@ -10,6 +10,8 @@ export default tseslint.config(
       'node_modules',
       'allure-results',
       'allure-report',
+      'flakemetry-report',
+      'flakemetry-history',
       'test-results',
     ],
   },
