@@ -125,7 +125,7 @@ jobs:
           TARGET: ${{ steps.target.outputs.name }}
         run: |
           gh run list --workflow report.yml --branch main --status completed --limit 14 \
-            --json databaseId --jq '.[].databaseId' |
+            --json databaseId,event --jq '.[] | select(.event | startswith("pull_request") | not) | .databaseId' |
             xargs -P 8 -I{} gh run download {} --pattern "junit-report-$TARGET-*" --dir "flakemetry-history/{}" ||
             echo "::warning::Some earlier runs had no results for the $TARGET target, so the history is shorter."
           npx --no -- flakemetry report \
